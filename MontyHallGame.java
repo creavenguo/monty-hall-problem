@@ -68,15 +68,10 @@ public class MontyHallGame {
     return isWinning(chosenDoor, carDoor);
   }
 
-  // ---- Game steps, in the order play() runs them ----
+  // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
 
   /** Puts the car behind one random door and returns that door. */
   public int placeCar() {
-    return random.nextInt(numDoors);
-  }
-
-  /** Returns the door the player picks at random. */
-  private int chooseRandomDoor() {
     return random.nextInt(numDoors);
   }
 
@@ -88,14 +83,21 @@ public class MontyHallGame {
     return randomDoorExcluding(chosenDoor, carDoor);
   }
 
-  /** Returns the new door after switching: a random door that is neither the player's door nor the opened door. */
-  private int switchDoor(int chosenDoor, int revealedDoor) {
-    return randomDoorExcluding(chosenDoor, revealedDoor);
-  }
-
   /** Returns true if the player's final door hides the car. */
   public boolean isWinning(int chosenDoor, int carDoor) {
     return chosenDoor == carDoor;
+  }
+
+  // ---- Player steps: random choices made for the player by play() ----
+
+  /** Returns the door the player picks at random. */
+  private int chooseRandomDoor() {
+    return random.nextInt(numDoors);
+  }
+
+  /** Returns the new door after switching: a random door that is neither the player's door nor the opened door. */
+  private int switchDoor(int chosenDoor, int revealedDoor) {
+    return randomDoorExcluding(chosenDoor, revealedDoor);
   }
 
   // ---- Helpers ----
