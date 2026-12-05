@@ -72,6 +72,9 @@ public final class MontyHallGame {
   /** The player picks a door. */
   public void chooseDoor(int door) {
     requireState(chosenDoor == NO_DOOR, "The player has already chosen a door");
+    if (!canChoose(door)) {
+      throw new IllegalArgumentException(String.format("Door %d does not exist in a %d-door game", door, numDoors));
+    }
     chosenDoor = door;
   }
 
@@ -113,6 +116,10 @@ public final class MontyHallGame {
   public void chooseFinalDoor(int door) {
     requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
     requireState(finalDoor == NO_DOOR, "The player has already chosen a final door");
+    if (door != chosenDoor && !canSwitchTo(door)) {
+      throw new IllegalArgumentException(
+          String.format("Door %d is neither the chosen door nor a closed door to switch to", door));
+    }
     finalDoor = door;
   }
 
