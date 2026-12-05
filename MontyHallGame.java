@@ -17,6 +17,7 @@ import java.util.Random;
  * </ol>
  * Calling a step out of order, or reading a door before it has been decided, throws
  * {@link IllegalStateException}. In particular, the car door can only be read once the game is over.
+ * Passing a door that the rules do not allow throws {@link IllegalArgumentException}.
  *
  * <p>Games are independent: no state is kept between them.
  */
@@ -63,7 +64,12 @@ public final class MontyHallGame {
     return door >= 0 && door < numDoors;
   }
 
-  /** The player picks a door. */
+  /**
+   * The player picks a door.
+   *
+   * @throws IllegalArgumentException if the door does not exist (see {@link #canChoose(int)})
+   * @throws IllegalStateException if the player has already chosen a door
+   */
   public void chooseDoor(int door) {
     requireState(chosenDoor == NO_DOOR, "The player has already chosen a door");
     if (!canChoose(door)) {
@@ -89,8 +95,8 @@ public final class MontyHallGame {
    * so neither the player's chosen door nor the revealed door.
    */
   public boolean canSwitchTo(int door) {
-    requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
-    return door >= 0 && door < numDoors && door != chosenDoor && door != revealedDoor;
+    requireRevealed();
+    return canChoose(door) && door != chosenDoor && door != revealedDoor;
   }
 
   /**
@@ -102,13 +108,18 @@ public final class MontyHallGame {
     if (numDoors != 3) {
       throw new IllegalStateException("Only a 3-door game has exactly one other closed door");
     }
-    requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
+    requireRevealed();
     return 3 - chosenDoor - revealedDoor; // doors are 0, 1, 2 and they add up to 3
   }
 
-  /** The player decides on their final door: their chosen door to stay, or another closed door to switch. */
+  /**
+   * The player decides on their final door: their chosen door to stay, or another closed door to switch.
+   *
+   * @throws IllegalArgumentException if the door is neither the chosen door nor allowed by {@link #canSwitchTo(int)}
+   * @throws IllegalStateException if no goat door has been revealed yet, or a final door was already chosen
+   */
   public void chooseFinalDoor(int door) {
-    requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
+    requireRevealed();
     requireState(finalDoor == NO_DOOR, "The player has already chosen a final door");
     if (door != chosenDoor && !canSwitchTo(door)) {
       throw new IllegalArgumentException(
@@ -121,19 +132,19 @@ public final class MontyHallGame {
 
   /** Returns true if the player's final door hides the car. */
   public boolean isWinning() {
-    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
+    requireGameOver();
     return finalDoor == carDoor;
   }
 
   /** Returns true if the player's final door is different from the door they picked first. */
   public boolean hasSwitched() {
-    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
+    requireGameOver();
     return finalDoor != chosenDoor;
   }
 
   /** Returns the door that hides the car, for announcing the result at the end of the game. */
   public int getCarDoor() {
-    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
+    requireGameOver();
     return carDoor;
   }
 
@@ -152,13 +163,13 @@ public final class MontyHallGame {
 
   /** Returns the door the host revealed. */
   public int getRevealedDoor() {
-    requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
+    requireRevealed();
     return revealedDoor;
   }
 
   /** Returns the player's final door. */
   public int getFinalDoor() {
-    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
+    requireGameOver();
     return finalDoor;
   }
 
@@ -169,6 +180,16 @@ public final class MontyHallGame {
     if (!condition) {
       throw new IllegalStateException(message);
     }
+  }
+
+  /** Throws IllegalStateException unless the host has revealed a goat door. */
+  private void requireRevealed() {
+    requireState(revealedDoor != NO_DOOR, "The host has not revealed a goat door yet");
+  }
+
+  /** Throws IllegalStateException unless the game is over, i.e. the player has chosen a final door. */
+  private void requireGameOver() {
+    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
   }
 
   /**
