@@ -1,8 +1,12 @@
-// The game's page: a terminal-style panel. For now it shows the welcome box, the same as Host.printWelcome().
+import Terminal from "./Terminal";
+
+// The game's page: a terminal-style panel with the welcome box, the same as Host.printWelcome(),
+// followed by the conversation between the host and the player.
 export default function Home() {
   return (
     <main className="terminal">
       <Welcome />
+      <Terminal />
     </main>
   );
 }

@@ -5,6 +5,9 @@
   --terminal: #161b22;
   --foreground: #e6edf3;
   --title: #39c5cf; /* bold cyan, like TITLE in Host.java */
+  --win: #3fb950; /* green, like WIN */
+  --lose: #f2cc60; /* bright yellow, like LOSE */
+  --warning: #ff7b72; /* bright red, like WARNING */
   color-scheme: dark;
 }
 
@@ -40,4 +43,44 @@ body {
 .title {
   color: var(--title);
   font-weight: bold;
+}
+
+/* One line of output. An empty line still takes up a line, like in a terminal. */
+.line {
+  min-height: 1.4em;
+}
+
+/* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as reduced opacity. */
+.narration {
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.warning {
+  color: var(--warning);
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.win {
+  color: var(--win);
+}
+
+.lose {
+  color: var(--lose);
+}
+
+/* The "You:" line the player types on: the input looks like the rest of the terminal text. */
+.input-line {
+  display: flex;
+}
+
+.input-line input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  caret-color: var(--foreground);
 }
