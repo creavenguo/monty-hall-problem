@@ -217,7 +217,8 @@ public class Host {
     System.out.println("+" + "-".repeat(innerWidth) + "+");
     System.out.println("|" + " ".repeat(leftPadding) + highlight(title, TITLE) + " ".repeat(rightPadding) + "|");
     System.out.println(border);
-    System.out.printf("| %-18s | %6s | %6s | %12s |%n", "", "Played", "Won", "Winning Rate");
+    String doors = numDoors > 0 ? "Doors: " + numDoors : ""; // empty if input ended before doors were chosen
+    System.out.printf("| %-18s | %6s | %6s | %12s |%n", doors, "Played", "Won", "Winning Rate");
     System.out.println(border);
     printSummaryRow("Total", games);
     printSummaryRow("When you STAYED", stayed);
