@@ -137,8 +137,7 @@ public class Simulator {
 
   // Tells the player whether they stayed or switched, and whether they won the car or got a goat.
   private static void announceResult(MontyHallGame game) {
-    boolean switched = game.getFinalDoor() != game.getChosenDoor();
-    String action = switched ? "switched to" : "stayed with";
+    String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
       System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, game.getFinalDoor() + 1);
     } else {

@@ -107,6 +107,11 @@ public final class MontyHallGame {
     finalDoor = door;
   }
 
+  /** Returns true if the player's final door is different from the door they picked first. */
+  public boolean hasSwitched() {
+    return finalDoor != chosenDoor;
+  }
+
   /** Returns true if the player's final door hides the car. */
   public boolean isWinning() {
     return finalDoor == carDoor;
