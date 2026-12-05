@@ -1,6 +1,8 @@
 import java.util.Scanner;
 
-// Manual mode: presents the Monty Hall game to a person in the terminal and plays rounds until they type exit.
+/**
+ * Manual mode: presents the Monty Hall game to a person in the terminal and plays rounds until they type exit.
+ */
 public class Host {
 
   private final Scanner scanner = new Scanner(System.in);
@@ -8,7 +10,15 @@ public class Host {
   private int numDoors;       // chosen once by the player, used for every round
   private MontyHallGame game; // the game being played in the current round; replaced at the start of each round
 
+  /** Shows the welcome screen, asks for the number of doors, then plays rounds until the player types exit. */
   public void run() {
+    printWelcome();
+    numDoors = askForNumDoors();
+    play();
+    System.out.println("Thanks for playing!");
+  }
+
+  private void printWelcome() {
     System.out.println("""
 
         +==============================================+
@@ -28,9 +38,6 @@ public class Host {
 
         If the car is behind your final door, you win it!
         """);
-    numDoors = askForNumDoors();
-    play();
-    
   }
 
   private int askForNumDoors() {
@@ -50,8 +57,7 @@ public class Host {
   }
 
   private void play() {
-    int round = 1;
-    while (true) {
+    for (int round = 1; ; round++) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
       game = new MontyHallGame(numDoors); // a new game for every round
       game.chooseDoor(askForDoor());
@@ -61,8 +67,6 @@ public class Host {
       if (!askToPlayAgain()) {
         return;
       }
-
-      round++;
     }
   }
 
@@ -98,9 +102,9 @@ public class Host {
     int chosenDoor = game.getChosenDoor();
     boolean threeDoors = numDoors == 3;
     String prompt = threeDoors
-        ? String.format("Would you like to STAY with door (%d), or SWITCH to the other door (%d)? "
+        ? String.format("Would you like to STAY with door %d, or SWITCH to door %d? "
             + "Type y to SWITCH, Enter to STAY. ", chosenDoor + 1, game.getOtherClosedDoor() + 1)
-        : String.format("Would you like to STAY with door (%d), or SWITCH to another door (1-%d, excluding %d and %d)? "
+        : String.format("Would you like to STAY with door %d, or SWITCH to another door (1-%d, excluding %d and %d)? "
             + "Type the door number to SWITCH, Enter to STAY. ", chosenDoor + 1, numDoors, chosenDoor + 1,
             game.getRevealedDoor() + 1);
     while (true) {
