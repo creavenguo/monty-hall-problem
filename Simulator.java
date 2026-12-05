@@ -58,13 +58,10 @@ public class Simulator {
     while (true) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
       MontyHallGame game = new MontyHallGame(numDoors); // a new game for every round
-      int chosenDoor = askForDoor(game);
-      game.chooseDoor(chosenDoor);
-      int revealedDoor = revealOneGoatDoor(game);
-      int finalDoor = askStayOrSwitch(game, chosenDoor, revealedDoor);
-      game.chooseFinalDoor(finalDoor);
-      boolean won = game.isWinning();
-      announceResult(won, chosenDoor, finalDoor, game.getCarDoor());
+      game.chooseDoor(askForDoor(game));
+      revealOneGoatDoor(game);
+      game.chooseFinalDoor(askStayOrSwitch(game));
+      announceResult(game);
       if (!askToPlayAgain()) {
         return;
       }
@@ -92,19 +89,19 @@ public class Simulator {
   }
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
-  // Returns the opened door.
-  private static int revealOneGoatDoor(MontyHallGame game) {
+  private static void revealOneGoatDoor(MontyHallGame game) {
     int revealedDoor = game.revealOneGoatDoor();
     System.out.printf("The host opens door %d. It's a goat!%n", revealedDoor + 1);
-    return revealedDoor;
   }
 
   // Asks whether the player stays with their door or switches. Returns the player's final door.
   // With 3 doors, the player types y to switch to the only other closed door.
   // With more doors, the player types the number of the closed door to switch to.
   // In both cases, Enter means stay.
-  private static int askStayOrSwitch(MontyHallGame game, int chosenDoor, int revealedDoor) {
+  private static int askStayOrSwitch(MontyHallGame game) {
     int numDoors = game.getNumDoors();
+    int chosenDoor = game.getChosenDoor();
+    int revealedDoor = game.getRevealedDoor();
     while (true) {
       if (numDoors == 3) {
         int otherDoor = game.getOtherClosedDoor();
@@ -139,14 +136,14 @@ public class Simulator {
   }
 
   // Tells the player whether they stayed or switched, and whether they won the car or got a goat.
-  private static void announceResult(boolean won, int chosenDoor, int finalDoor, int carDoor) {
-    boolean switched = finalDoor != chosenDoor;
+  private static void announceResult(MontyHallGame game) {
+    boolean switched = game.getFinalDoor() != game.getChosenDoor();
     String action = switched ? "switched to" : "stayed with";
-    if (won) {
-      System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, finalDoor + 1);
+    if (game.isWinning()) {
+      System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, game.getFinalDoor() + 1);
     } else {
       System.out.printf("Oops, you %s door %d and got a GOAT. The car was behind door %d.%n",
-          action, finalDoor + 1, carDoor + 1);
+          action, game.getFinalDoor() + 1, game.getCarDoor() + 1);
     }
   }
 

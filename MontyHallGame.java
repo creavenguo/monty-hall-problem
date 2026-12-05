@@ -117,6 +117,21 @@ public final class MontyHallGame {
     return carDoor;
   }
 
+  /** Returns the door the player picked first. */
+  public int getChosenDoor() {
+    return chosenDoor;
+  }
+
+  /** Returns the door the host revealed. */
+  public int getRevealedDoor() {
+    return revealedDoor;
+  }
+
+  /** Returns the player's final door. */
+  public int getFinalDoor() {
+    return finalDoor;
+  }
+
   // ---- Helpers ----
 
   /**
