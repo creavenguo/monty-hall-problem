@@ -69,9 +69,11 @@ public final class MontyHallGame {
   /**
    * Returns the one door the host opens: neither the player's door nor the car door, so it always shows a goat.
    * If the player's door hides the car, the host picks among all the other doors at random.
+   * The game remembers the revealed door.
    */
   public int revealOneGoatDoor() {
-    return randomDoorExcluding(chosenDoor, carDoor);
+    revealedDoor = randomDoorExcluding(chosenDoor, carDoor);
+    return revealedDoor;
   }
 
   /** Returns true if the player's final door hides the car. */
