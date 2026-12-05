@@ -35,9 +35,9 @@ public class Host {
       numDoors = askForNumDoors();
       play();
     } catch (InputEndedException e) {
-      System.out.println(); // input ended before the first round: nothing to summarise
+      // Input ended before the first round: there is no summary, so say goodbye here instead.
+      System.out.printf("%nThanks for playing!%n");
     }
-    System.out.println("Thanks for playing!");
   }
 
   private void printWelcome() {
@@ -196,12 +196,19 @@ public class Host {
     System.out.println(highlight(border, color));
   }
 
-  // Prints how many games were played and won, and the winning rate, in total and for each strategy (stay or switch).
+  // Prints a goodbye title, then how many games were played and won, and the winning rate,
+  // in total and for each strategy (stay or switch).
   private void printSummary(List<MontyHallGame> games) {
     List<MontyHallGame> stayed = games.stream().filter(g -> !g.hasSwitched()).toList();
     List<MontyHallGame> switched = games.stream().filter(MontyHallGame::hasSwitched).toList();
     String border = "+" + "-".repeat(20) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(14) + "+";
+    int innerWidth = border.length() - 2;
+    String title = "Thanks for playing!";
+    int leftPadding = (innerWidth - title.length()) / 2;
+    int rightPadding = innerWidth - title.length() - leftPadding;
     System.out.println();
+    System.out.println("+" + "-".repeat(innerWidth) + "+");
+    System.out.println("|" + " ".repeat(leftPadding) + highlight(title, CYAN) + " ".repeat(rightPadding) + "|");
     System.out.println(border);
     System.out.printf("| %-18s | %6s | %6s | %12s |%n", "", "Played", "Won", "Winning Rate");
     System.out.println(border);
@@ -215,7 +222,14 @@ public class Host {
   private void printSummaryRow(String label, List<MontyHallGame> games) {
     long wins = games.stream().filter(MontyHallGame::isWinning).count();
     String rate = games.isEmpty() ? "-" : String.format("%.2f%%", 100.0 * wins / games.size());
-    System.out.printf("| %-18s | %6d | %6d | %12s |%n", label, games.size(), wins, rate);
+    // Pad first, then colour, so the colour codes do not upset the column widths.
+    String wonText = String.format("%6d", wins);
+    String rateText = String.format("%12s", rate);
+    if (wins > 0) {
+      wonText = highlight(wonText, GREEN);
+      rateText = highlight(rateText, GREEN);
+    }
+    System.out.printf("| %-18s | %6d | %s | %s |%n", label, games.size(), wonText, rateText);
   }
 
   // Returns true if the player presses Enter to play another round, false if they type "exit" (any case).
