@@ -12,10 +12,10 @@ public class Host {
   // ANSI colour codes, used by highlight(). Colour is only shown in a real terminal, and never if NO_COLOR is set.
   private static final String BOLD = "\u001B[1m"; // bold in the terminal's default colour
   private static final String TITLE = "\u001B[1;36m"; // bold cyan, for the welcome and summary titles
-  private static final String NARRATION = "\u001B[3;90m"; // grey italic, for narration such as the host opening a door
+  private static final String NARRATION = "\u001B[2;3m"; // dim italic, for narration such as the host opening a door
   private static final String WIN = "\u001B[32m"; // green, for the win message and the summary's win numbers
   private static final String LOSE = "\u001B[93m"; // bright yellow, for the lose message
-  private static final String WARNING = "\u001B[3;91m"; // bright red italic, for system warnings such as invalid input
+  private static final String WARNING = "\u001B[2;3;91m"; // dim bright red italic, for system warnings such as invalid input
   private static final String RESET = "\u001B[0m";
   private static final String BOLD_OFF = "\u001B[22m"; // ends bold only, keeping the current colour
   private static final boolean IS_TERMINAL = System.console() != null && System.console().isTerminal();
@@ -78,7 +78,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Too few doors or not a number: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", WARNING));
+      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
     }
   }
 
@@ -119,7 +119,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Out of range or not a number: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", WARNING));
+      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
     }
   }
 
@@ -138,13 +138,15 @@ public class Host {
   private int askStayOrSwitch() {
     int chosenDoor = game.getChosenDoor();
     boolean threeDoors = numDoors == 3;
-    String prompt = threeDoors
-        ? String.format("Host: Would you like to stay with door %d, or switch to door %d? %s.%n",
-            chosenDoor + 1, game.getOtherClosedDoor() + 1, highlight("Type y to SWITCH, Enter to STAY", BOLD))
+    String question = threeDoors
+        ? String.format("Host: Would you like to stay with door %d, or switch to door %d?",
+            chosenDoor + 1, game.getOtherClosedDoor() + 1)
         : String.format("Host: Would you like to stay with door %d, or switch to another door "
-            + "(1-%d, excluding %d and %d)? %s.%n", chosenDoor + 1, numDoors, chosenDoor + 1,
-            game.getRevealedDoor() + 1, highlight("Type the door number to SWITCH, Enter to STAY", BOLD));
-    System.out.print(prompt);
+            + "(1-%d, excluding %d and %d)?", chosenDoor + 1, numDoors, chosenDoor + 1, game.getRevealedDoor() + 1);
+    String howToAnswer = String.format("(Type %s to SWITCH, press %s to STAY.)",
+        bold(threeDoors ? "y" : "the door number"), bold("Enter"));
+    System.out.println(question);
+    System.out.println(highlight(howToAnswer, NARRATION));
     while (true) {
       String input = readLine();
       if (input.isEmpty()) {
@@ -168,7 +170,7 @@ public class Host {
         }
       }
       // Anything else: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", WARNING));
+      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
     }
   }
 
@@ -251,13 +253,14 @@ public class Host {
       if (input.trim().equalsIgnoreCase("exit")) {
         return false;
       }
-      System.out.println(highlight("Invalid input. Please try again.", WARNING));
+      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
     }
   }
 
   // Returns text in the given colour, or unchanged if colour is not enabled.
+  // After each bold part made by bold(), the colour is switched on again, because ending bold also ends dim.
   private static String highlight(String text, String color) {
-    return COLOR_ENABLED ? color + text + RESET : text;
+    return COLOR_ENABLED ? color + text.replace(BOLD_OFF, BOLD_OFF + color) + RESET : text;
   }
 
   // Returns text in bold, or unchanged if colour is not enabled.
