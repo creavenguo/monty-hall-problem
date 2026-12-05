@@ -1,18 +1,11 @@
 import java.util.Scanner;
 
-public class Simulator {
+// Manual mode: presents the Monty Hall game to a person in the terminal and plays rounds until they type exit.
+public class Host {
 
-  private static final Scanner scanner = new Scanner(System.in);
+  private final Scanner scanner = new Scanner(System.in);
 
-  public static void main(String[] args) {
-    if (args.length > 0 && args[0].equals("auto")) {
-      runAuto();
-    } else {
-      runManual();
-    }
-  }
-
-  private static void runManual() {
+  public void run() {
     System.out.println("""
 
         +==============================================+
@@ -37,7 +30,7 @@ public class Simulator {
     
   }
 
-  private static int askForNumDoors() {
+  private int askForNumDoors() {
     while (true) {
       System.out.printf("How many doors would you like to play with (at least %d)? ", MontyHallGame.MIN_DOORS);
       try {
@@ -53,7 +46,7 @@ public class Simulator {
     }
   }
 
-  private static void play(int numDoors) {
+  private void play(int numDoors) {
     int round = 1;
     while (true) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
@@ -71,7 +64,7 @@ public class Simulator {
   }
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
-  private static int askForDoor(MontyHallGame game) {
+  private int askForDoor(MontyHallGame game) {
     while (true) {
       System.out.printf("Which door do you choose (1-%d)? ", game.getNumDoors());
       String input = scanner.nextLine();
@@ -89,7 +82,7 @@ public class Simulator {
   }
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
-  private static void revealOneGoatDoor(MontyHallGame game) {
+  private void revealOneGoatDoor(MontyHallGame game) {
     int revealedDoor = game.revealOneGoatDoor();
     System.out.printf("The host opens door %d. It's a goat!%n", revealedDoor + 1);
   }
@@ -98,7 +91,7 @@ public class Simulator {
   // With 3 doors, the player types y to switch to the only other closed door.
   // With more doors, the player types the number of the closed door to switch to.
   // In both cases, Enter means stay.
-  private static int askStayOrSwitch(MontyHallGame game) {
+  private int askStayOrSwitch(MontyHallGame game) {
     int numDoors = game.getNumDoors();
     int chosenDoor = game.getChosenDoor();
     int revealedDoor = game.getRevealedDoor();
@@ -136,7 +129,7 @@ public class Simulator {
   }
 
   // Tells the player whether they stayed or switched, and whether they won the car or got a goat.
-  private static void announceResult(MontyHallGame game) {
+  private void announceResult(MontyHallGame game) {
     String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
       System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, game.getFinalDoor() + 1);
@@ -147,7 +140,7 @@ public class Simulator {
   }
 
   // Returns true if the player presses Enter to play another round, false if they type "exit" (any case).
-  private static boolean askToPlayAgain() {
+  private boolean askToPlayAgain() {
     while (true) {
       System.out.print("Press Enter to play again, or type exit to stop playing. ");
       String input = scanner.nextLine();
@@ -159,9 +152,5 @@ public class Simulator {
       }
       System.out.println("Invalid input. Please try again.");
     }
-  }
-
-  private static void runAuto() {
-    System.out.println("Auto mode (not implemented yet)");
   }
 }
