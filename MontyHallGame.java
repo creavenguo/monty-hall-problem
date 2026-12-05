@@ -17,21 +17,22 @@ import java.util.Random;
  *
  * <p>Games are independent: no state is kept between them.
  */
-public class MontyHallGame {
-
-  /** What the player does after the host opens a goat door. */
-  public enum Strategy {
-    /** Keep the door picked first. */
-    STAY,
-    /** Give up the first door and pick, at random, another door that is still closed. */
-    SWITCH
-  }
+public final class MontyHallGame {
 
   /** The smallest number of doors a game can have: the player's door, a goat door to reveal, and a door to switch to. */
   public static final int MIN_DOORS = 3;
 
+  /** Marks a door that has not been decided yet in the current game. */
+  private static final int NO_DOOR = -1;
+
   private final int numDoors;
-  private final Random random = new Random();
+  private static final Random random = new Random(); // shared by all games
+
+  // State of this game. The constructor places the car; the other doors are set by the steps.
+  private int carDoor;
+  private int chosenDoor;
+  private int revealedDoor;
+  private int finalDoor;
 
   /**
    * Creates a game with the given number of doors.
@@ -47,6 +48,10 @@ public class MontyHallGame {
           String.format("numDoors must be at least %d, but was %d", MIN_DOORS, numDoors));
     }
     this.numDoors = numDoors;
+    this.carDoor = random.nextInt(numDoors);
+    this.chosenDoor = NO_DOOR;
+    this.revealedDoor = NO_DOOR;
+    this.finalDoor = NO_DOOR;
   }
 
   /** Returns the number of doors in this game. */
@@ -72,18 +77,6 @@ public class MontyHallGame {
   /** Returns true if the player's final door hides the car. */
   public boolean isWinning(int finalDoor, int carDoor) {
     return finalDoor == carDoor;
-  }
-
-  // ---- Player steps: random choices for the player (not used yet; kept for auto mode) ----
-
-  /** Returns the door the player picks at random. */
-  private int chooseRandomDoor() {
-    return random.nextInt(numDoors);
-  }
-
-  /** Returns the new door after switching: a random door that is neither the player's door nor the revealed door. */
-  private int switchDoor(int chosenDoor, int revealedDoor) {
-    return randomDoorExcluding(chosenDoor, revealedDoor);
   }
 
   // ---- Helpers ----

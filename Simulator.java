@@ -33,8 +33,7 @@ public class Simulator {
         If the car is behind your final door, you win it!
         """);
     int numDoors = askForNumDoors();
-    MontyHallGame game = new MontyHallGame(numDoors);
-    play(game);
+    play(numDoors);
     
   }
 
@@ -54,10 +53,11 @@ public class Simulator {
     }
   }
 
-  private static void play(MontyHallGame game) {
+  private static void play(int numDoors) {
     int round = 1;
     while (true) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
+      MontyHallGame game = new MontyHallGame(numDoors); // a new game for every round
       int carDoor = game.placeCar(); // kept secret until the end of the round
       int chosenDoor = askForDoor(game.getNumDoors());
       int revealedDoor = revealOneGoatDoor(game, chosenDoor, carDoor);
