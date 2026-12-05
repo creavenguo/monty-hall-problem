@@ -11,8 +11,9 @@ import java.util.Random;
  *   <li>{@link #revealOneGoatDoor()}: the host opens <b>exactly one</b> door that is neither the
  *       player's door nor the car door, so it always shows a goat. This holds for any number of doors:
  *       with more than 3 doors, several doors stay closed besides the player's.</li>
- *   <li>The player either keeps their door or switches to another door that is still closed.</li>
- *   <li>{@link #isWinning(int)}: the player wins if their final door hides the car.</li>
+ *   <li>{@link #chooseFinalDoor(int)}: the player either keeps their door or switches to another door
+ *       that is still closed.</li>
+ *   <li>{@link #isWinning()}: the player wins if their final door hides the car.</li>
  * </ol>
  *
  * <p>Games are independent: no state is kept between them.
@@ -76,8 +77,13 @@ public final class MontyHallGame {
     return revealedDoor;
   }
 
+  /** The player decides on their final door: their chosen door to stay, or another closed door to switch. */
+  public void chooseFinalDoor(int door) {
+    finalDoor = door;
+  }
+
   /** Returns true if the player's final door hides the car. */
-  public boolean isWinning(int finalDoor) {
+  public boolean isWinning() {
     return finalDoor == carDoor;
   }
 

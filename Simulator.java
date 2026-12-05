@@ -62,7 +62,8 @@ public class Simulator {
       game.chooseDoor(chosenDoor);
       int revealedDoor = revealOneGoatDoor(game);
       int finalDoor = askStayOrSwitch(game, chosenDoor, revealedDoor);
-      boolean won = game.isWinning(finalDoor);
+      game.chooseFinalDoor(finalDoor);
+      boolean won = game.isWinning();
       announceResult(won, chosenDoor, finalDoor, game.getCarDoor());
       if (!askToPlayAgain()) {
         return;
