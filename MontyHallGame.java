@@ -70,8 +70,8 @@ public class MontyHallGame {
   }
 
   /** Returns true if the player's final door hides the car. */
-  public boolean isWinning(int chosenDoor, int carDoor) {
-    return chosenDoor == carDoor;
+  public boolean isWinning(int finalDoor, int carDoor) {
+    return finalDoor == carDoor;
   }
 
   // ---- Player steps: random choices for the player (not used yet; kept for auto mode) ----
@@ -81,7 +81,7 @@ public class MontyHallGame {
     return random.nextInt(numDoors);
   }
 
-  /** Returns the new door after switching: a random door that is neither the player's door nor the opened door. */
+  /** Returns the new door after switching: a random door that is neither the player's door nor the revealed door. */
   private int switchDoor(int chosenDoor, int revealedDoor) {
     return randomDoorExcluding(chosenDoor, revealedDoor);
   }
