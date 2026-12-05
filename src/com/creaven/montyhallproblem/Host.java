@@ -20,6 +20,10 @@ public class Host {
   private static final String WARNING = "\u001B[2;3;91m"; // dim bright red italic, for warnings
   private static final String RESET = "\u001B[0m";
   private static final String BOLD_OFF = "\u001B[22m"; // ends bold only, keeping the current colour
+
+  // ANSI cursor codes, used to rewrite a line the player has typed on. Only used in a real terminal.
+  private static final String LINE_UP = "\u001B[1A"; // moves the cursor up one line
+  private static final String CLEAR_LINE = "\r\u001B[2K"; // moves the cursor to the start of the line and clears it
   private static final boolean IS_TERMINAL = System.console() != null && System.console().isTerminal();
   private static final boolean COLOR_ENABLED = IS_TERMINAL && System.getenv("NO_COLOR") == null;
 
@@ -131,7 +135,7 @@ public class Host {
   private void revealOneGoatDoor() {
     int revealedDoor = game.revealOneGoatDoor();
     String narration = String.format("(The host opens door %s to reveal a %s!)",
-        bold(String.valueOf(revealedDoor + 1)), bold("GOAT"));
+        boldDoor(revealedDoor), bold("GOAT"));
     System.out.println(highlight(narration, NARRATION));
   }
 
@@ -183,12 +187,11 @@ public class Host {
     String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
       String message = String.format("Congratulations! You %s door %s and won the %s!",
-          action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("CAR"));
+          action, boldDoor(game.getFinalDoor()), bold("CAR"));
       printBox(message, WIN);
     } else {
       String message = String.format("Oops, you %s door %s and got a %s. The car was behind door %s.",
-          action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("GOAT"),
-          bold(String.valueOf(game.getCarDoor() + 1)));
+          action, boldDoor(game.getFinalDoor()), bold("GOAT"), boldDoor(game.getCarDoor()));
       printBox(message, LOSE);
     }
   }
@@ -279,6 +282,11 @@ public class Host {
     return COLOR_ENABLED ? BOLD + text + BOLD_OFF : text;
   }
 
+  // Returns the door as the player sees it (1-based, from the game's 0-based number), in bold.
+  private static String boldDoor(int door) {
+    return bold(String.valueOf(door + 1));
+  }
+
   // Rewrites the player's last line with a note after their answer, for example "You:  y (SWITCH)".
   // Only in a real terminal, which can move the cursor back up; otherwise the line is left as typed.
   private static void echoAnswer(String input, String note) {
@@ -286,7 +294,7 @@ public class Host {
       return;
     }
     String answer = input.isBlank() ? note : input.trim() + " " + note;
-    System.out.println("\u001B[1A\r\u001B[2K" + YOU + answer); // cursor up one line, clear it, then rewrite
+    System.out.println(LINE_UP + CLEAR_LINE + YOU + answer);
   }
 
   // Shows "You: " and reads the next line the player types.
@@ -295,7 +303,7 @@ public class Host {
     System.out.print(YOU);
     if (!scanner.hasNextLine()) {
       if (IS_TERMINAL) {
-        System.out.print("\r\u001B[2K" + YOU + "(exit)"); // replace the ^D the terminal shows
+        System.out.print(CLEAR_LINE + YOU + "(exit)"); // replace the ^D the terminal shows
       }
       throw new InputEndedException();
     }
