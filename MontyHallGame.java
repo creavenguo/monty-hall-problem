@@ -28,8 +28,9 @@ public final class MontyHallGame {
   /** Marks a door that has not been decided yet in the current game. */
   private static final int NO_DOOR = -1;
 
-  private final int numDoors;
   private static final Random random = new Random(); // shared by all games
+
+  private final int numDoors;
 
   // State of this game. The constructor places the car; the other doors are set by the steps.
   private int carDoor;
@@ -53,11 +54,6 @@ public final class MontyHallGame {
     this.chosenDoor = NO_DOOR;
     this.revealedDoor = NO_DOOR;
     this.finalDoor = NO_DOOR;
-  }
-
-  /** Returns the number of doors in this game. */
-  public int getNumDoors() {
-    return numDoors;
   }
 
   // ---- Game steps: the game's own rules, called in order to play a game ----
@@ -121,11 +117,7 @@ public final class MontyHallGame {
     finalDoor = door;
   }
 
-  /** Returns true if the player's final door is different from the door they picked first. */
-  public boolean hasSwitched() {
-    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
-    return finalDoor != chosenDoor;
-  }
+  // ---- Results: available once the game is over ----
 
   /** Returns true if the player's final door hides the car. */
   public boolean isWinning() {
@@ -133,10 +125,23 @@ public final class MontyHallGame {
     return finalDoor == carDoor;
   }
 
+  /** Returns true if the player's final door is different from the door they picked first. */
+  public boolean hasSwitched() {
+    requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
+    return finalDoor != chosenDoor;
+  }
+
   /** Returns the door that hides the car, for announcing the result at the end of the game. */
   public int getCarDoor() {
     requireState(finalDoor != NO_DOOR, "The game is not over yet: the player has not chosen a final door");
     return carDoor;
+  }
+
+  // ---- Getters ----
+
+  /** Returns the number of doors in this game. */
+  public int getNumDoors() {
+    return numDoors;
   }
 
   /** Returns the door the player picked first. */
