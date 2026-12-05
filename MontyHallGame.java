@@ -6,13 +6,13 @@ import java.util.Random;
  * <p>Doors are numbered {@code 0 .. numDoors-1}. One door hides a car; every other door hides a goat.
  * A game is played one step at a time, by calling the public steps in this order:
  * <ol>
- *   <li>{@link #placeCar()}: the car is placed behind a random door.</li>
+ *   <li>Creating the game places the car behind a random door, kept hidden inside the game.</li>
  *   <li>The player picks a door.</li>
- *   <li>{@link #revealOneGoatDoor(int, int)}: the host opens <b>exactly one</b> door that is neither the
+ *   <li>{@link #revealOneGoatDoor(int)}: the host opens <b>exactly one</b> door that is neither the
  *       player's door nor the car door, so it always shows a goat. This holds for any number of doors:
  *       with more than 3 doors, several doors stay closed besides the player's.</li>
  *   <li>The player either keeps their door or switches to another door that is still closed.</li>
- *   <li>{@link #isWinning(int, int)}: the player wins if their final door hides the car.</li>
+ *   <li>{@link #isWinning(int)}: the player wins if their final door hides the car.</li>
  * </ol>
  *
  * <p>Games are independent: no state is kept between them.
@@ -61,22 +61,22 @@ public final class MontyHallGame {
 
   // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
 
-  /** Puts the car behind one random door and returns that door. */
-  public int placeCar() {
-    return random.nextInt(numDoors);
-  }
-
   /**
    * Returns the one door the host opens: neither the player's door nor the car door, so it always shows a goat.
    * If the player's door hides the car, the host picks among all the other doors at random.
    */
-  public int revealOneGoatDoor(int chosenDoor, int carDoor) {
+  public int revealOneGoatDoor(int chosenDoor) {
     return randomDoorExcluding(chosenDoor, carDoor);
   }
 
   /** Returns true if the player's final door hides the car. */
-  public boolean isWinning(int finalDoor, int carDoor) {
+  public boolean isWinning(int finalDoor) {
     return finalDoor == carDoor;
+  }
+
+  /** Returns the door that hides the car, for announcing the result at the end of the game. */
+  public int getCarDoor() {
+    return carDoor;
   }
 
   // ---- Helpers ----
