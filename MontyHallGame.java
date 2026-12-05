@@ -1,7 +1,7 @@
 import java.util.Random;
 
 /**
- * The rules of the Monty Hall game with any number of doors (at least 3).
+ * The rules of the Monty Hall game with any number of doors (at least {@link #MIN_DOORS}).
  *
  * <p>Doors are numbered {@code 0 .. numDoors-1}. One door hides a car; every other door hides a goat.
  * A game is played one step at a time, by calling the public steps in this order:
@@ -40,9 +40,7 @@ public final class MontyHallGame {
   /**
    * Creates a game with the given number of doors.
    *
-   * <p>At least 3 doors are needed: the player's door, a goat door for the host to open, and a door to switch to.
-   *
-   * @param numDoors the number of doors in each round
+   * @param numDoors the number of doors in this game
    * @throws IllegalArgumentException if {@code numDoors} is less than {@link #MIN_DOORS}
    */
   public MontyHallGame(int numDoors) {
@@ -62,7 +60,7 @@ public final class MontyHallGame {
     return numDoors;
   }
 
-  // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
+  // ---- Game steps: the game's own rules, called in order to play a game ----
 
   /** Returns true if the player may choose {@code door}: any door that exists in this game. */
   public boolean canChoose(int door) {
@@ -183,8 +181,12 @@ public final class MontyHallGame {
       return door >= low ? door + 1 : door;
     }
     int door = random.nextInt(numDoors - 2);
-    if (door >= low) door++;
-    if (door >= high) door++;
+    if (door >= low) {
+      door++;
+    }
+    if (door >= high) {
+      door++;
+    }
     return door;
   }
 }
