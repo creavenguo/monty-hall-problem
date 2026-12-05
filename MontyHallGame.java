@@ -85,6 +85,18 @@ public final class MontyHallGame {
     return door >= 0 && door < numDoors && door != chosenDoor && door != revealedDoor;
   }
 
+  /**
+   * In a 3-door game, returns the only closed door the player can switch to.
+   *
+   * @throws IllegalStateException if the game does not have exactly 3 doors
+   */
+  public int getOtherClosedDoor() {
+    if (numDoors != 3) {
+      throw new IllegalStateException("Only a 3-door game has exactly one other closed door");
+    }
+    return 3 - chosenDoor - revealedDoor; // doors are 0, 1, 2 and they add up to 3
+  }
+
   /** The player decides on their final door: their chosen door to stay, or another closed door to switch. */
   public void chooseFinalDoor(int door) {
     finalDoor = door;

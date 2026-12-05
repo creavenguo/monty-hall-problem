@@ -107,7 +107,7 @@ public class Simulator {
     int numDoors = game.getNumDoors();
     while (true) {
       if (numDoors == 3) {
-        int otherDoor = 3 - chosenDoor - revealedDoor; // doors are 0, 1, 2 and they add up to 3
+        int otherDoor = game.getOtherClosedDoor();
         System.out.printf("Would you like to STAY with door (%d), or SWITCH to the other door (%d)? "
             + "Type y to SWITCH, Enter to STAY. ", chosenDoor + 1, otherDoor + 1);
         String input = scanner.nextLine();
