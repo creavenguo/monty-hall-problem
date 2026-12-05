@@ -62,6 +62,11 @@ public final class MontyHallGame {
 
   // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
 
+  /** Returns true if the player may choose {@code door}: any door that exists in this game. */
+  public boolean canChoose(int door) {
+    return door >= 0 && door < numDoors;
+  }
+
   /** The player picks a door. */
   public void chooseDoor(int door) {
     chosenDoor = door;

@@ -58,7 +58,7 @@ public class Simulator {
     while (true) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
       MontyHallGame game = new MontyHallGame(numDoors); // a new game for every round
-      int chosenDoor = askForDoor(game.getNumDoors());
+      int chosenDoor = askForDoor(game);
       game.chooseDoor(chosenDoor);
       int revealedDoor = revealOneGoatDoor(game);
       int finalDoor = askStayOrSwitch(game, chosenDoor, revealedDoor);
@@ -74,14 +74,14 @@ public class Simulator {
   }
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
-  private static int askForDoor(int numDoors) {
+  private static int askForDoor(MontyHallGame game) {
     while (true) {
-      System.out.printf("Which door do you choose (1-%d)? ", numDoors);
+      System.out.printf("Which door do you choose (1-%d)? ", game.getNumDoors());
       String input = scanner.nextLine();
       try {
-        int door = Integer.parseInt(input.trim());
-        if (door >= 1 && door <= numDoors) {
-          return door - 1;
+        int door = Integer.parseInt(input.trim()) - 1;
+        if (game.canChoose(door)) {
+          return door;
         }
       } catch (NumberFormatException e) {
         // not a number: falls through to the message below
