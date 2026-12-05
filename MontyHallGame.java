@@ -1,23 +1,21 @@
-import java.util.Objects;
 import java.util.Random;
 
 /**
- * Simulates single rounds of the Monty Hall game with any number of doors (at least 3).
+ * The rules of the Monty Hall game with any number of doors (at least 3).
  *
  * <p>Doors are numbered {@code 0 .. numDoors-1}. One door hides a car; every other door hides a goat.
- * Each round of {@link #play(Strategy)} runs these steps:
+ * A game is played one step at a time, by calling the public steps in this order:
  * <ol>
- *   <li>The car is placed behind a random door.</li>
- *   <li>The player picks a random door.</li>
- *   <li>The host opens <b>exactly one</b> door that is neither the player's door nor the car door,
- *       so it always shows a goat. This holds for any number of doors: with more than 3 doors,
- *       several doors stay closed besides the player's.</li>
- *   <li>The player either keeps their door ({@link Strategy#STAY}) or switches to a random door
- *       that is still closed ({@link Strategy#SWITCH}).</li>
- *   <li>The player wins if their final door hides the car.</li>
+ *   <li>{@link #placeCar()}: the car is placed behind a random door.</li>
+ *   <li>The player picks a door.</li>
+ *   <li>{@link #revealOneGoatDoor(int, int)}: the host opens <b>exactly one</b> door that is neither the
+ *       player's door nor the car door, so it always shows a goat. This holds for any number of doors:
+ *       with more than 3 doors, several doors stay closed besides the player's.</li>
+ *   <li>The player either keeps their door or switches to another door that is still closed.</li>
+ *   <li>{@link #isWinning(int, int)}: the player wins if their final door hides the car.</li>
  * </ol>
  *
- * <p>Rounds are independent: no state is kept between calls to {@code play}.
+ * <p>Games are independent: no state is kept between them.
  */
 public class MontyHallGame {
 
@@ -52,22 +50,6 @@ public class MontyHallGame {
     return numDoors;
   }
 
-  /**
-   * Plays one full game with a newly placed car.
-   *
-   * @param strategy whether the player stays with their first door or switches
-   * @return {@code true} if the player ends up with the car, {@code false} if they end up with a goat
-   * @throws NullPointerException if {@code strategy} is null
-   */
-  public boolean play(Strategy strategy) {
-    Objects.requireNonNull(strategy, "strategy");
-    int carDoor = placeCar();
-    int chosenDoor = chooseRandomDoor();
-    int revealedDoor = revealOneGoatDoor(chosenDoor, carDoor);
-    if (strategy == Strategy.SWITCH) chosenDoor = switchDoor(chosenDoor, revealedDoor);
-    return isWinning(chosenDoor, carDoor);
-  }
-
   // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
 
   /** Puts the car behind one random door and returns that door. */
@@ -88,7 +70,7 @@ public class MontyHallGame {
     return chosenDoor == carDoor;
   }
 
-  // ---- Player steps: random choices made for the player by play() ----
+  // ---- Player steps: random choices for the player (not used yet; kept for auto mode) ----
 
   /** Returns the door the player picks at random. */
   private int chooseRandomDoor() {
