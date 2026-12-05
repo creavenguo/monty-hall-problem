@@ -11,14 +11,15 @@ public class Host {
 
   // ANSI colour codes, used by highlight(). Colour is only shown in a real terminal, and never if NO_COLOR is set.
   private static final String BOLD = "\u001B[1m"; // bold in the terminal's default colour
-  private static final String RED = "\u001B[91m"; // bright red (not bold), for invalid input
-  private static final String GREEN = "\u001B[32m"; // green (not bold), for the win message
-  private static final String YELLOW = "\u001B[93m"; // bright yellow (not bold), for the lose message
-  private static final String CYAN = "\u001B[1;36m";
+  private static final String TITLE = "\u001B[1;36m"; // bold cyan, for the welcome and summary titles
+  private static final String NARRATION = "\u001B[3;90m"; // grey italic, for narration such as the host opening a door
+  private static final String WIN = "\u001B[32m"; // green, for the win message and the summary's win numbers
+  private static final String LOSE = "\u001B[93m"; // bright yellow, for the lose message
+  private static final String WARNING = "\u001B[3;91m"; // bright red italic, for system warnings such as invalid input
   private static final String RESET = "\u001B[0m";
   private static final String BOLD_OFF = "\u001B[22m"; // ends bold only, keeping the current colour
-  private static final boolean COLOR_ENABLED =
-      System.console() != null && System.console().isTerminal() && System.getenv("NO_COLOR") == null;
+  private static final boolean IS_TERMINAL = System.console() != null && System.console().isTerminal();
+  private static final boolean COLOR_ENABLED = IS_TERMINAL && System.getenv("NO_COLOR") == null;
 
   private final Scanner scanner = new Scanner(System.in);
 
@@ -35,8 +36,8 @@ public class Host {
       numDoors = askForNumDoors();
       play();
     } catch (InputEndedException e) {
-      // Input ended before the first round: there is no summary, so say goodbye here instead.
-      System.out.printf("%nThanks for playing!%n");
+      System.out.println(); // input ended before the first round: move to a new line, then show the empty summary
+      printSummary(List.of());
     }
   }
 
@@ -61,13 +62,13 @@ public class Host {
         |  If the car is behind your final door, you win it!   |
         |                                                      |
         +======================================================+
-        """.formatted(highlight("THE  MONTY  HALL  GAME", CYAN)));
+        """.formatted(highlight("THE  MONTY  HALL  GAME", TITLE)));
   }
 
   private int askForNumDoors() {
+    System.out.printf("Host: %s would you like to play with (at least %d)?%n",
+        highlight("How many doors", BOLD), MontyHallGame.MIN_DOORS);
     while (true) {
-      System.out.printf("%s would you like to play with (at least %d)? ",
-          highlight("How many doors", BOLD), MontyHallGame.MIN_DOORS);
       try {
         int doors = Integer.parseInt(readLine().trim());
         if (doors >= MontyHallGame.MIN_DOORS) {
@@ -77,7 +78,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Too few doors or not a number: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", RED));
+      System.out.println(highlight("Invalid input. Please try again.", WARNING));
     }
   }
 
@@ -106,8 +107,8 @@ public class Host {
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
   private int askForDoor() {
+    System.out.printf("Host: %s do you choose (1-%d)?%n", highlight("Which door", BOLD), numDoors);
     while (true) {
-      System.out.printf("%s do you choose (1-%d)? ", highlight("Which door", BOLD), numDoors);
       String input = readLine();
       try {
         int door = Integer.parseInt(input.trim()) - 1;
@@ -118,15 +119,16 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Out of range or not a number: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", RED));
+      System.out.println(highlight("Invalid input. Please try again.", WARNING));
     }
   }
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
   private void revealOneGoatDoor() {
     int revealedDoor = game.revealOneGoatDoor();
-    System.out.printf("The host opens door %s to reveal a %s!%n",
-        highlight(String.valueOf(revealedDoor + 1), BOLD), highlight("GOAT", BOLD));
+    String narration = String.format("(The host opens door %s to reveal a %s!)",
+        bold(String.valueOf(revealedDoor + 1)), bold("GOAT"));
+    System.out.println(highlight(narration, NARRATION));
   }
 
   // Asks whether the player stays with their door or switches. Returns the player's final door.
@@ -137,25 +139,28 @@ public class Host {
     int chosenDoor = game.getChosenDoor();
     boolean threeDoors = numDoors == 3;
     String prompt = threeDoors
-        ? String.format("Would you like to STAY with door %d, or SWITCH to door %d? %s. ",
+        ? String.format("Host: Would you like to stay with door %d, or switch to door %d? %s.%n",
             chosenDoor + 1, game.getOtherClosedDoor() + 1, highlight("Type y to SWITCH, Enter to STAY", BOLD))
-        : String.format("Would you like to STAY with door %d, or SWITCH to another door (1-%d, excluding %d and %d)? "
-            + "%s. ", chosenDoor + 1, numDoors, chosenDoor + 1, game.getRevealedDoor() + 1,
-            highlight("Type the door number to SWITCH, Enter to STAY", BOLD));
+        : String.format("Host: Would you like to stay with door %d, or switch to another door "
+            + "(1-%d, excluding %d and %d)? %s.%n", chosenDoor + 1, numDoors, chosenDoor + 1,
+            game.getRevealedDoor() + 1, highlight("Type the door number to SWITCH, Enter to STAY", BOLD));
+    System.out.print(prompt);
     while (true) {
-      System.out.print(prompt);
       String input = readLine();
       if (input.isEmpty()) {
+        echoAnswer(input, "(STAY)");
         return chosenDoor; // Enter: stay
       }
       if (threeDoors) {
         if (input.trim().equalsIgnoreCase("y")) {
+          echoAnswer(input, "(SWITCH)");
           return game.getOtherClosedDoor();
         }
       } else {
         try {
           int door = Integer.parseInt(input.trim()) - 1;
           if (game.canSwitchTo(door)) {
+            echoAnswer(input, "(SWITCH)");
             return door;
           }
         } catch (NumberFormatException e) {
@@ -163,7 +168,7 @@ public class Host {
         }
       }
       // Anything else: the prompt already explains the rules.
-      System.out.println(highlight("Invalid input. Please try again.", RED));
+      System.out.println(highlight("Invalid input. Please try again.", WARNING));
     }
   }
 
@@ -173,12 +178,12 @@ public class Host {
     if (game.isWinning()) {
       String message = String.format("Congratulations! You %s door %s and won the %s!",
           action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("CAR"));
-      printBox(message, GREEN);
+      printBox(message, WIN);
     } else {
       String message = String.format("Oops, you %s door %s and got a %s. The car was behind door %s.",
           action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("GOAT"),
           bold(String.valueOf(game.getCarDoor() + 1)));
-      printBox(message, YELLOW);
+      printBox(message, LOSE);
     }
   }
 
@@ -208,7 +213,7 @@ public class Host {
     int rightPadding = innerWidth - title.length() - leftPadding;
     System.out.println();
     System.out.println("+" + "-".repeat(innerWidth) + "+");
-    System.out.println("|" + " ".repeat(leftPadding) + highlight(title, CYAN) + " ".repeat(rightPadding) + "|");
+    System.out.println("|" + " ".repeat(leftPadding) + highlight(title, TITLE) + " ".repeat(rightPadding) + "|");
     System.out.println(border);
     System.out.printf("| %-18s | %6s | %6s | %12s |%n", "", "Played", "Won", "Winning Rate");
     System.out.println(border);
@@ -216,6 +221,7 @@ public class Host {
     printSummaryRow("When you STAYED", stayed);
     printSummaryRow("When you SWITCHED", switched);
     System.out.println(border);
+    System.out.println();
   }
 
   // Prints one row of the summary table. Shows "-" as the winning rate when no games were played.
@@ -226,24 +232,26 @@ public class Host {
     String wonText = String.format("%6d", wins);
     String rateText = String.format("%12s", rate);
     if (wins > 0) {
-      wonText = highlight(wonText, GREEN);
-      rateText = highlight(rateText, GREEN);
+      wonText = highlight(wonText, WIN);
+      rateText = highlight(rateText, WIN);
     }
     System.out.printf("| %-18s | %6d | %s | %s |%n", label, games.size(), wonText, rateText);
   }
 
   // Returns true if the player presses Enter to play another round, false if they type "exit" (any case).
   private boolean askToPlayAgain() {
+    System.out.println(highlight(String.format("(Press %s to play again, or type %s to stop playing.)",
+        bold("Enter"), bold("exit")), NARRATION));
     while (true) {
-      System.out.print("Press Enter to play again, or type exit to stop playing. ");
       String input = readLine();
       if (input.isEmpty()) {
+        echoAnswer(input, "(play again)");
         return true;
       }
       if (input.trim().equalsIgnoreCase("exit")) {
         return false;
       }
-      System.out.println(highlight("Invalid input. Please try again.", RED));
+      System.out.println(highlight("Invalid input. Please try again.", WARNING));
     }
   }
 
@@ -258,9 +266,20 @@ public class Host {
     return COLOR_ENABLED ? BOLD + text + BOLD_OFF : text;
   }
 
-  // Reads the next line the player types.
+  // Rewrites the player's last line with a note after their answer, for example "You:  y (SWITCH)".
+  // Only in a real terminal, which can move the cursor back up; otherwise the line is left as typed.
+  private static void echoAnswer(String input, String note) {
+    if (!IS_TERMINAL) {
+      return;
+    }
+    String answer = input.isBlank() ? note : input.trim() + " " + note;
+    System.out.println("\u001B[1A\r\u001B[2K" + "You:  " + answer); // cursor up one line, clear it, then rewrite
+  }
+
+  // Shows "You: " and reads the next line the player types.
   // Throws InputEndedException if there is no more input (for example, the player pressed Ctrl+D).
   private String readLine() {
+    System.out.print("You:  ");
     if (!scanner.hasNextLine()) {
       throw new InputEndedException();
     }
