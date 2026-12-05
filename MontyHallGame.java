@@ -53,7 +53,7 @@ public class MontyHallGame {
   }
 
   /**
-   * Plays one full round with a newly placed car.
+   * Plays one full game with a newly placed car.
    *
    * @param strategy whether the player stays with their first door or switches
    * @return {@code true} if the player ends up with the car, {@code false} if they end up with a goat
