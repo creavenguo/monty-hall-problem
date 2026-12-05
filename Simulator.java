@@ -59,7 +59,8 @@ public class Simulator {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
       MontyHallGame game = new MontyHallGame(numDoors); // a new game for every round
       int chosenDoor = askForDoor(game.getNumDoors());
-      int revealedDoor = revealOneGoatDoor(game, chosenDoor);
+      game.chooseDoor(chosenDoor);
+      int revealedDoor = revealOneGoatDoor(game);
       int finalDoor = askStayOrSwitch(game, chosenDoor, revealedDoor);
       boolean won = game.isWinning(finalDoor);
       announceResult(won, chosenDoor, finalDoor, game.getCarDoor());
@@ -91,8 +92,8 @@ public class Simulator {
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
   // Returns the opened door.
-  private static int revealOneGoatDoor(MontyHallGame game, int chosenDoor) {
-    int revealedDoor = game.revealOneGoatDoor(chosenDoor);
+  private static int revealOneGoatDoor(MontyHallGame game) {
+    int revealedDoor = game.revealOneGoatDoor();
     System.out.printf("The host opens door %d. It's a goat!%n", revealedDoor + 1);
     return revealedDoor;
   }

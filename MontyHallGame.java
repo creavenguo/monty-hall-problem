@@ -7,8 +7,8 @@ import java.util.Random;
  * A game is played one step at a time, by calling the public steps in this order:
  * <ol>
  *   <li>Creating the game places the car behind a random door, kept hidden inside the game.</li>
- *   <li>The player picks a door.</li>
- *   <li>{@link #revealOneGoatDoor(int)}: the host opens <b>exactly one</b> door that is neither the
+ *   <li>{@link #chooseDoor(int)}: the player picks a door.</li>
+ *   <li>{@link #revealOneGoatDoor()}: the host opens <b>exactly one</b> door that is neither the
  *       player's door nor the car door, so it always shows a goat. This holds for any number of doors:
  *       with more than 3 doors, several doors stay closed besides the player's.</li>
  *   <li>The player either keeps their door or switches to another door that is still closed.</li>
@@ -61,11 +61,16 @@ public final class MontyHallGame {
 
   // ---- Game steps: the game's own rules. Public, so a game can also be played one step at a time ----
 
+  /** The player picks a door. */
+  public void chooseDoor(int door) {
+    chosenDoor = door;
+  }
+
   /**
    * Returns the one door the host opens: neither the player's door nor the car door, so it always shows a goat.
    * If the player's door hides the car, the host picks among all the other doors at random.
    */
-  public int revealOneGoatDoor(int chosenDoor) {
+  public int revealOneGoatDoor() {
     return randomDoorExcluding(chosenDoor, carDoor);
   }
 
