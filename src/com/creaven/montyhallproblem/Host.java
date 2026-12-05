@@ -14,11 +14,18 @@ public class Host {
   private int numDoors;       // chosen once by the player, used for every round
   private MontyHallGame game; // the game being played in the current round; replaced at the start of each round
 
-  /** Shows the welcome screen, asks for the number of doors, then plays rounds until the player types exit. */
+  /**
+   * Shows the welcome screen, asks for the number of doors, then plays rounds until the player types exit
+   * or the input ends (for example, Ctrl+D).
+   */
   public void run() {
     printWelcome();
-    numDoors = askForNumDoors();
-    play();
+    try {
+      numDoors = askForNumDoors();
+      play();
+    } catch (InputEndedException e) {
+      System.out.println(); // input ended before the first round: nothing to summarise
+    }
     System.out.println("Thanks for playing!");
   }
 
@@ -60,21 +67,26 @@ public class Host {
     }
   }
 
+  // Plays rounds until the player types exit or the input ends, then prints the summary of finished games.
   private void play() {
     List<MontyHallGame> games = new ArrayList<>(); // every finished game, for the summary
-    for (int round = 1; ; round++) {
-      System.out.printf("%n--- Playing (Round %d) ---%n", round);
-      game = new MontyHallGame(numDoors); // a new game for every round
-      game.chooseDoor(askForDoor());
-      revealOneGoatDoor();
-      game.chooseFinalDoor(askStayOrSwitch());
-      announceResult();
-      games.add(game);
-      if (!askToPlayAgain()) {
-        printSummary(games);
-        return;
+    try {
+      for (int round = 1; ; round++) {
+        System.out.printf("%n--- Playing (Round %d) ---%n", round);
+        game = new MontyHallGame(numDoors); // a new game for every round
+        game.chooseDoor(askForDoor());
+        revealOneGoatDoor();
+        game.chooseFinalDoor(askStayOrSwitch());
+        announceResult();
+        games.add(game);
+        if (!askToPlayAgain()) {
+          break;
+        }
       }
+    } catch (InputEndedException e) {
+      System.out.println(); // input ended mid-question: move to a new line; an unfinished round is not counted
     }
+    printSummary(games);
   }
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
@@ -184,14 +196,19 @@ public class Host {
     }
   }
 
-  // Reads the next line the player types. If there is no more input (for example, the player pressed Ctrl+D),
-  // says goodbye and ends the program instead of crashing.
+  // Reads the next line the player types.
+  // Throws InputEndedException if there is no more input (for example, the player pressed Ctrl+D).
   private String readLine() {
     if (!scanner.hasNextLine()) {
-      System.out.println();
-      System.out.println("No more input. Goodbye!");
-      System.exit(0);
+      throw new InputEndedException();
     }
     return scanner.nextLine();
+  }
+
+  // ---- Exceptions ----
+
+  // Signals that the player's input has ended, so the game should stop as if they had typed exit.
+  private static final class InputEndedException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
   }
 }
