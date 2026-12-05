@@ -10,8 +10,8 @@ import { MontyHallGame } from "@/lib/MontyHallGame";
 
 // How a whole line looks; the same styles as the constants in Host.java.
 type Style = "narration" | "win" | "lose" | "warning";
-// Part of a line: plain text, or bold text (Host.bold()).
-type Part = string | { bold: string };
+// Part of a line: plain text, or text in bold (Host.bold()) and/or its own colour (Host.highlight()).
+type Part = string | { text: string; bold?: boolean; style?: Style | "title" };
 type Line = { style?: Style; parts: Part[] };
 
 const YOU = "You:  "; // starts every line the player types on
@@ -21,7 +21,15 @@ function line(style: Style | undefined, ...parts: Part[]): Line {
 }
 
 function bold(text: string): Part {
-  return { bold: text };
+  return { text, bold: true };
+}
+
+function highlight(text: string, style: Style | "title"): Part {
+  return { text, style };
+}
+
+function partText(part: Part): string {
+  return typeof part === "string" ? part : part.text;
 }
 
 // The door as the player sees it (1-based, from the game's 0-based number), in bold.
@@ -31,7 +39,7 @@ function boldDoor(door: number): Part {
 
 // The message inside a box, with the message and the border in the given style.
 function box(style: Style | undefined, ...parts: Part[]): Line[] {
-  const width = parts.map((part) => (typeof part === "string" ? part : part.bold)).join("").length;
+  const width = parts.map(partText).join("").length;
   const border = "+" + "-".repeat(width + 4) + "+";
   return [line(style, border), line(style, "|  ", ...parts, "  |"), line(style, border)];
 }
@@ -49,27 +57,78 @@ function parseNumber(input: string): number | null {
   return number >= -2147483648 && number <= 2147483647 ? number : null;
 }
 
+// ---- The summary ----
+
+// The summary box: a goodbye title, then how many games were played and won, and the winning rate,
+// in total and for each strategy (stay or switch). The same as Host.printSummary().
+function summary(games: MontyHallGame[], numDoors: number): Line[] {
+  const border = "+" + "-".repeat(20) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(14) + "+";
+  const innerWidth = border.length - 2;
+  const title = "Thanks for playing!";
+  const leftPadding = Math.floor((innerWidth - title.length) / 2);
+  const rightPadding = innerWidth - title.length - leftPadding;
+  return [
+    line(undefined, ""),
+    line(undefined, "+" + "-".repeat(innerWidth) + "+"),
+    line(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
+    line(undefined, border),
+    line(undefined, `| ${"Doors: " + numDoors}`.padEnd(21) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
+      + `${"Winning Rate".padStart(12)} |`),
+    line(undefined, border),
+    summaryRow("Total", games),
+    summaryRow("When you STAYED", games.filter((g) => !g.hasSwitched())),
+    summaryRow("When you SWITCHED", games.filter((g) => g.hasSwitched())),
+    line(undefined, border),
+    line(undefined, ""),
+  ];
+}
+
+// One row of the summary table. Shows "-" as the winning rate when no games were played.
+// Won and Winning Rate are green when there is at least one win.
+function summaryRow(label: string, games: MontyHallGame[]): Line {
+  const wins = games.filter((g) => g.isWinning()).length;
+  const rate = games.length === 0 ? "-" : (100 * wins / games.length).toFixed(2) + "%";
+  const won = String(wins).padStart(6);
+  const rateText = rate.padStart(12);
+  return line(undefined, `| ${label.padEnd(18)} | ${String(games.length).padStart(6)} | `,
+    wins > 0 ? highlight(won, "win") : won, " | ", wins > 0 ? highlight(rateText, "win") : rateText, " |");
+}
+
 // ---- The conversation ----
 
-// The question the player is answering. "over" once they type exit.
-type Question = "doors" | "door" | "switch" | "again" | "over";
+// The question the player is answering. "restart" is the offer to start a new game, after the summary.
+type Question = "doors" | "door" | "switch" | "again" | "restart";
 
-const FIRST_QUESTION = line(undefined, "Host: ", bold("How many doors"),
-  ` would you like to play with (at least ${MontyHallGame.MIN_DOORS})?`);
+const FIRST_LINES = [
+  line(undefined, ""),
+  line(undefined, "Host: ", bold("How many doors"),
+    ` would you like to play with (at least ${MontyHallGame.MIN_DOORS})?`),
+];
 
 export default function Terminal() {
-  const [lines, setLines] = useState<Line[]>([line(undefined, ""), FIRST_QUESTION]);
+  const [lines, setLines] = useState<Line[]>(FIRST_LINES);
   const [question, setQuestion] = useState<Question>("doors");
   const [input, setInput] = useState("");
   const numDoors = useRef(0); // chosen once by the player, used for every round
   const round = useRef(0);
   const game = useRef<MontyHallGame | null>(null); // the game being played in the current round
+  const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Keep the input line in view as the conversation grows.
   useEffect(() => {
     inputRef.current?.scrollIntoView({ block: "nearest" });
   }, [lines]);
+
+  // Clears the conversation (the welcome box stays) and asks for the number of doors again.
+  function startNewGame() {
+    numDoors.current = 0;
+    round.current = 0;
+    game.current = null;
+    games.current = [];
+    setLines(FIRST_LINES);
+    setQuestion("doors");
+  }
 
   // Lines that start a new round, ending with the first question of the round.
   function startRound(): Line[] {
@@ -152,6 +211,7 @@ export default function Terminal() {
         return [[typed, INVALID_INPUT], question];
       }
       g.chooseFinalDoor(finalDoor);
+      games.current.push(g);
       return [[noted(g.hasSwitched() ? "(SWITCH)" : "(STAY)"), ...announceResult(g)], "again"];
     }
 
@@ -160,7 +220,8 @@ export default function Terminal() {
         return [[noted("(play again)"), ...startRound()], "door"];
       }
       if (text.trim().toLowerCase() === "exit") {
-        return [[typed], "over"]; // the summary comes in the next step
+        const startAgain = line("narration", "(Press ", bold("Enter"), " to start a new game.)");
+        return [[typed, ...summary(games.current, numDoors.current), startAgain], "restart"];
       }
       return [[typed, INVALID_INPUT], question];
     }
@@ -172,10 +233,18 @@ export default function Terminal() {
     if (event.key !== "Enter") {
       return;
     }
+    setInput("");
+    if (question === "restart") {
+      if (input === "") {
+        startNewGame();
+      } else {
+        setLines([...lines, line(undefined, YOU + input), INVALID_INPUT]);
+      }
+      return;
+    }
     const [newLines, nextQuestion] = answer(input);
     setLines([...lines, ...newLines]);
     setQuestion(nextQuestion);
-    setInput("");
   }
 
   return (
@@ -183,24 +252,24 @@ export default function Terminal() {
     <div onClick={() => inputRef.current?.focus()}>
       {lines.map((l, i) => (
         <div key={i} className={l.style ? `line ${l.style}` : "line"}>
-          {l.parts.map((part, j) => (typeof part === "string" ? part : <b key={j}>{part.bold}</b>))}
+          {l.parts.map((part, j) => (typeof part === "string" ? part : (
+            <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
+          )))}
         </div>
       ))}
-      {question !== "over" && (
-        <div className="input-line">
-          {YOU}
-          <input
-            ref={inputRef}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={onKeyDown}
-            autoFocus
-            spellCheck={false}
-            autoComplete="off"
-            aria-label="Your answer"
-          />
-        </div>
-      )}
+      <div className="input-line">
+        {YOU}
+        <input
+          ref={inputRef}
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={onKeyDown}
+          autoFocus
+          spellCheck={false}
+          autoComplete="off"
+          aria-label="Your answer"
+        />
+      </div>
     </div>
   );
 }
