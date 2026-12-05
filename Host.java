@@ -5,6 +5,9 @@ public class Host {
 
   private final Scanner scanner = new Scanner(System.in);
 
+  private int numDoors;       // chosen once by the player, used for every round
+  private MontyHallGame game; // the game being played in the current round; replaced at the start of each round
+
   public void run() {
     System.out.println("""
 
@@ -25,8 +28,8 @@ public class Host {
 
         If the car is behind your final door, you win it!
         """);
-    int numDoors = askForNumDoors();
-    play(numDoors);
+    numDoors = askForNumDoors();
+    play();
     
   }
 
@@ -34,9 +37,9 @@ public class Host {
     while (true) {
       System.out.printf("How many doors would you like to play with (at least %d)? ", MontyHallGame.MIN_DOORS);
       try {
-        int numDoors = Integer.parseInt(scanner.nextLine().trim());
-        if (numDoors >= MontyHallGame.MIN_DOORS) {
-          return numDoors;
+        int doors = Integer.parseInt(scanner.nextLine().trim());
+        if (doors >= MontyHallGame.MIN_DOORS) {
+          return doors;
         }
       } catch (NumberFormatException e) {
         // not a number: falls through to the message below
@@ -46,15 +49,15 @@ public class Host {
     }
   }
 
-  private void play(int numDoors) {
+  private void play() {
     int round = 1;
     while (true) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
-      MontyHallGame game = new MontyHallGame(numDoors); // a new game for every round
-      game.chooseDoor(askForDoor(game));
-      revealOneGoatDoor(game);
-      game.chooseFinalDoor(askStayOrSwitch(game));
-      announceResult(game);
+      game = new MontyHallGame(numDoors); // a new game for every round
+      game.chooseDoor(askForDoor());
+      revealOneGoatDoor();
+      game.chooseFinalDoor(askStayOrSwitch());
+      announceResult();
       if (!askToPlayAgain()) {
         return;
       }
@@ -64,9 +67,9 @@ public class Host {
   }
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
-  private int askForDoor(MontyHallGame game) {
+  private int askForDoor() {
     while (true) {
-      System.out.printf("Which door do you choose (1-%d)? ", game.getNumDoors());
+      System.out.printf("Which door do you choose (1-%d)? ", numDoors);
       String input = scanner.nextLine();
       try {
         int door = Integer.parseInt(input.trim()) - 1;
@@ -82,7 +85,7 @@ public class Host {
   }
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
-  private void revealOneGoatDoor(MontyHallGame game) {
+  private void revealOneGoatDoor() {
     int revealedDoor = game.revealOneGoatDoor();
     System.out.printf("The host opens door %d. It's a goat!%n", revealedDoor + 1);
   }
@@ -91,8 +94,7 @@ public class Host {
   // With 3 doors, the player types y to switch to the only other closed door.
   // With more doors, the player types the number of the closed door to switch to.
   // In both cases, Enter means stay.
-  private int askStayOrSwitch(MontyHallGame game) {
-    int numDoors = game.getNumDoors();
+  private int askStayOrSwitch() {
     int chosenDoor = game.getChosenDoor();
     int revealedDoor = game.getRevealedDoor();
     while (true) {
@@ -129,7 +131,7 @@ public class Host {
   }
 
   // Tells the player whether they stayed or switched, and whether they won the car or got a goat.
-  private void announceResult(MontyHallGame game) {
+  private void announceResult() {
     String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
       System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, game.getFinalDoor() + 1);
