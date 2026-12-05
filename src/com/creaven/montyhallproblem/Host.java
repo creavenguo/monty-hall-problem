@@ -281,6 +281,9 @@ public class Host {
   private String readLine() {
     System.out.print("You:  ");
     if (!scanner.hasNextLine()) {
+      if (IS_TERMINAL) {
+        System.out.print("\r\u001B[2KYou:  (exit)"); // replace the ^D the terminal shows
+      }
       throw new InputEndedException();
     }
     return scanner.nextLine();
