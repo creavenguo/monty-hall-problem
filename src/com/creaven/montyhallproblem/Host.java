@@ -5,21 +5,25 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Manual mode: presents the Monty Hall game to a person in the terminal and plays rounds until they type exit.
+ * Manual mode: presents the Monty Hall game to a person in the terminal and plays rounds until they type exit
+ * or the input ends (for example, Ctrl+D).
  */
 public class Host {
 
-  // ANSI colour codes, used by highlight(). Colour is only shown in a real terminal, and never if NO_COLOR is set.
+  // ANSI style codes, used by highlight() and bold().
+  // Styles are only shown in a real terminal, and never if NO_COLOR is set.
   private static final String BOLD = "\u001B[1m"; // bold in the terminal's default colour
   private static final String TITLE = "\u001B[1;36m"; // bold cyan, for the welcome and summary titles
   private static final String NARRATION = "\u001B[2;3m"; // dim italic, for narration such as the host opening a door
   private static final String WIN = "\u001B[32m"; // green, for the win message and the summary's win numbers
   private static final String LOSE = "\u001B[93m"; // bright yellow, for the lose message
-  private static final String WARNING = "\u001B[2;3;91m"; // dim bright red italic, for system warnings such as invalid input
+  private static final String WARNING = "\u001B[2;3;91m"; // dim bright red italic, for warnings
   private static final String RESET = "\u001B[0m";
   private static final String BOLD_OFF = "\u001B[22m"; // ends bold only, keeping the current colour
   private static final boolean IS_TERMINAL = System.console() != null && System.console().isTerminal();
   private static final boolean COLOR_ENABLED = IS_TERMINAL && System.getenv("NO_COLOR") == null;
+
+  private static final String YOU = "You:  "; // starts every line the player types on
 
   private final Scanner scanner = new Scanner(System.in);
 
@@ -67,7 +71,7 @@ public class Host {
 
   private int askForNumDoors() {
     System.out.printf("Host: %s would you like to play with (at least %d)?%n",
-        highlight("How many doors", BOLD), MontyHallGame.MIN_DOORS);
+        bold("How many doors"), MontyHallGame.MIN_DOORS);
     while (true) {
       try {
         int doors = Integer.parseInt(readLine().trim());
@@ -78,7 +82,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Too few doors or not a number: the prompt already explains the rules.
-      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
+      printInvalidInput();
     }
   }
 
@@ -107,7 +111,7 @@ public class Host {
 
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
   private int askForDoor() {
-    System.out.printf("Host: %s do you choose (1-%d)?%n", highlight("Which door", BOLD), numDoors);
+    System.out.printf("Host: %s do you choose (1-%d)?%n", bold("Which door"), numDoors);
     while (true) {
       String input = readLine();
       try {
@@ -119,7 +123,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Out of range or not a number: the prompt already explains the rules.
-      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
+      printInvalidInput();
     }
   }
 
@@ -170,7 +174,7 @@ public class Host {
         }
       }
       // Anything else: the prompt already explains the rules.
-      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
+      printInvalidInput();
     }
   }
 
@@ -254,8 +258,13 @@ public class Host {
       if (input.trim().equalsIgnoreCase("exit")) {
         return false;
       }
-      System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
+      printInvalidInput();
     }
+  }
+
+  // Tells the player their answer was not accepted. The question stays on screen above, so it is not repeated.
+  private static void printInvalidInput() {
+    System.out.println(highlight("(Invalid input. Please try again.)", WARNING));
   }
 
   // Returns text in the given colour, or unchanged if colour is not enabled.
@@ -277,16 +286,16 @@ public class Host {
       return;
     }
     String answer = input.isBlank() ? note : input.trim() + " " + note;
-    System.out.println("\u001B[1A\r\u001B[2K" + "You:  " + answer); // cursor up one line, clear it, then rewrite
+    System.out.println("\u001B[1A\r\u001B[2K" + YOU + answer); // cursor up one line, clear it, then rewrite
   }
 
   // Shows "You: " and reads the next line the player types.
   // Throws InputEndedException if there is no more input (for example, the player pressed Ctrl+D).
   private String readLine() {
-    System.out.print("You:  ");
+    System.out.print(YOU);
     if (!scanner.hasNextLine()) {
       if (IS_TERMINAL) {
-        System.out.print("\r\u001B[2KYou:  (exit)"); // replace the ^D the terminal shows
+        System.out.print("\r\u001B[2K" + YOU + "(exit)"); // replace the ^D the terminal shows
       }
       throw new InputEndedException();
     }
