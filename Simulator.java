@@ -40,16 +40,16 @@ public class Simulator {
 
   private static int askForNumDoors() {
     while (true) {
-      System.out.print("How many doors would you like to play with (at least 3)? ");
+      System.out.printf("How many doors would you like to play with (at least %d)? ", MontyHallGame.MIN_DOORS);
       try {
         int numDoors = Integer.parseInt(scanner.nextLine().trim());
-        if (numDoors >= 3) {
+        if (numDoors >= MontyHallGame.MIN_DOORS) {
           return numDoors;
         }
       } catch (NumberFormatException e) {
         // not a number: falls through to the message below
       }
-      // Less than 3 or not a number: the prompt already explains the rules.
+      // Too few doors or not a number: the prompt already explains the rules.
       System.out.println("Invalid input. Please try again.");
     }
   }

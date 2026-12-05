@@ -27,6 +27,9 @@ public class MontyHallGame {
     SWITCH
   }
 
+  /** The smallest number of doors a game can have: the player's door, a goat door to reveal, and a door to switch to. */
+  public static final int MIN_DOORS = 3;
+
   private final int numDoors;
   private final Random random = new Random();
 
@@ -36,11 +39,12 @@ public class MontyHallGame {
    * <p>At least 3 doors are needed: the player's door, a goat door for the host to open, and a door to switch to.
    *
    * @param numDoors the number of doors in each round
-   * @throws IllegalParameterException if {@code numDoors} is less than 3
+   * @throws IllegalArgumentException if {@code numDoors} is less than {@link #MIN_DOORS}
    */
   public MontyHallGame(int numDoors) {
-    if (numDoors < 3) {
-      throw new IllegalParameterException(String.format("numDoors must be at least 3, but was %d", numDoors));
+    if (numDoors < MIN_DOORS) {
+      throw new IllegalArgumentException(
+          String.format("numDoors must be at least %d, but was %d", MIN_DOORS, numDoors));
     }
     this.numDoors = numDoors;
   }
@@ -102,19 +106,5 @@ public class MontyHallGame {
     if (door >= low) door++;
     if (door >= high) door++;
     return door;
-  }
-
-  // ---- Exceptions ----
-
-  /**
-   * Thrown when a game parameter (such as the number of doors) is outside the allowed range.
-   * The simulator can catch this exception to tell the user what to fix and ask again.
-   */
-  public static class IllegalParameterException extends IllegalArgumentException {
-    private static final long serialVersionUID = 1L;
-
-    public IllegalParameterException(String message) {
-      super(message);
-    }
   }
 }
