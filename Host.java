@@ -37,7 +37,7 @@ public class Host {
     while (true) {
       System.out.printf("How many doors would you like to play with (at least %d)? ", MontyHallGame.MIN_DOORS);
       try {
-        int doors = Integer.parseInt(scanner.nextLine().trim());
+        int doors = Integer.parseInt(readLine().trim());
         if (doors >= MontyHallGame.MIN_DOORS) {
           return doors;
         }
@@ -70,7 +70,7 @@ public class Host {
   private int askForDoor() {
     while (true) {
       System.out.printf("Which door do you choose (1-%d)? ", numDoors);
-      String input = scanner.nextLine();
+      String input = readLine();
       try {
         int door = Integer.parseInt(input.trim()) - 1;
         if (game.canChoose(door)) {
@@ -96,26 +96,24 @@ public class Host {
   // In both cases, Enter means stay.
   private int askStayOrSwitch() {
     int chosenDoor = game.getChosenDoor();
-    int revealedDoor = game.getRevealedDoor();
+    boolean threeDoors = numDoors == 3;
+    String prompt = threeDoors
+        ? String.format("Would you like to STAY with door (%d), or SWITCH to the other door (%d)? "
+            + "Type y to SWITCH, Enter to STAY. ", chosenDoor + 1, game.getOtherClosedDoor() + 1)
+        : String.format("Would you like to STAY with door (%d), or SWITCH to another door (1-%d, excluding %d and %d)? "
+            + "Type the door number to SWITCH, Enter to STAY. ", chosenDoor + 1, numDoors, chosenDoor + 1,
+            game.getRevealedDoor() + 1);
     while (true) {
-      if (numDoors == 3) {
-        int otherDoor = game.getOtherClosedDoor();
-        System.out.printf("Would you like to STAY with door (%d), or SWITCH to the other door (%d)? "
-            + "Type y to SWITCH, Enter to STAY. ", chosenDoor + 1, otherDoor + 1);
-        String input = scanner.nextLine();
-        if (input.isEmpty()) {
-          return chosenDoor;
-        }
+      System.out.print(prompt);
+      String input = readLine();
+      if (input.isEmpty()) {
+        return chosenDoor; // Enter: stay
+      }
+      if (threeDoors) {
         if (input.trim().equalsIgnoreCase("y")) {
-          return otherDoor;
+          return game.getOtherClosedDoor();
         }
       } else {
-        System.out.printf("Would you like to STAY with door (%d), or SWITCH to another door (1-%d, excluding %d and %d)? "
-            + "Type the door number to SWITCH, Enter to STAY. ", chosenDoor + 1, numDoors, chosenDoor + 1, revealedDoor + 1);
-        String input = scanner.nextLine();
-        if (input.isEmpty()) {
-          return chosenDoor;
-        }
         try {
           int door = Integer.parseInt(input.trim()) - 1;
           if (game.canSwitchTo(door)) {
@@ -145,7 +143,7 @@ public class Host {
   private boolean askToPlayAgain() {
     while (true) {
       System.out.print("Press Enter to play again, or type exit to stop playing. ");
-      String input = scanner.nextLine();
+      String input = readLine();
       if (input.isEmpty()) {
         return true;
       }
@@ -154,5 +152,16 @@ public class Host {
       }
       System.out.println("Invalid input. Please try again.");
     }
+  }
+
+  // Reads the next line the player types. If there is no more input (for example, the player pressed Ctrl+D),
+  // says goodbye and ends the program instead of crashing.
+  private String readLine() {
+    if (!scanner.hasNextLine()) {
+      System.out.println();
+      System.out.println("No more input. Goodbye!");
+      System.exit(0);
+    }
+    return scanner.nextLine();
   }
 }
