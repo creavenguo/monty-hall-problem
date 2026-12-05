@@ -200,19 +200,22 @@ public class Host {
   private void printSummary(List<MontyHallGame> games) {
     List<MontyHallGame> stayed = games.stream().filter(g -> !g.hasSwitched()).toList();
     List<MontyHallGame> switched = games.stream().filter(MontyHallGame::hasSwitched).toList();
+    String border = "+" + "-".repeat(20) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(14) + "+";
     System.out.println();
-    System.out.printf("%-18s | %6s | %6s | %12s%n", "", "Played", "Won", "Winning rate");
-    System.out.println("-".repeat(18) + "-+-" + "-".repeat(6) + "-+-" + "-".repeat(6) + "-+-" + "-".repeat(12));
+    System.out.println(border);
+    System.out.printf("| %-18s | %6s | %6s | %12s |%n", "", "Played", "Won", "Winning Rate");
+    System.out.println(border);
     printSummaryRow("Total", games);
-    printSummaryRow("Strategy: STAY", stayed);
-    printSummaryRow("Strategy: SWITCH", switched);
+    printSummaryRow("When you STAYED", stayed);
+    printSummaryRow("When you SWITCHED", switched);
+    System.out.println(border);
   }
 
   // Prints one row of the summary table. Shows "-" as the winning rate when no games were played.
   private void printSummaryRow(String label, List<MontyHallGame> games) {
     long wins = games.stream().filter(MontyHallGame::isWinning).count();
     String rate = games.isEmpty() ? "-" : String.format("%.2f%%", 100.0 * wins / games.size());
-    System.out.printf("%-18s | %6d | %6d | %12s%n", label, games.size(), wins, rate);
+    System.out.printf("| %-18s | %6d | %6d | %12s |%n", label, games.size(), wins, rate);
   }
 
   // Returns true if the player presses Enter to play another round, false if they type "exit" (any case).
