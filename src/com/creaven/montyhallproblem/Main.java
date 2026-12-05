@@ -1,3 +1,5 @@
+package com.creaven.montyhallproblem;
+
 // Entry point: runs auto mode if the first argument is "auto", otherwise manual mode.
 public class Main {
 

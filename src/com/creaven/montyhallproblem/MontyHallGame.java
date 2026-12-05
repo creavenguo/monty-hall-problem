@@ -1,3 +1,5 @@
+package com.creaven.montyhallproblem;
+
 import java.util.Random;
 
 /**
