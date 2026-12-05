@@ -1,5 +1,7 @@
 package com.creaven.montyhallproblem;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -59,6 +61,7 @@ public class Host {
   }
 
   private void play() {
+    List<MontyHallGame> games = new ArrayList<>(); // every finished game, for the summary
     for (int round = 1; ; round++) {
       System.out.printf("%n--- Playing (Round %d) ---%n", round);
       game = new MontyHallGame(numDoors); // a new game for every round
@@ -66,7 +69,9 @@ public class Host {
       revealOneGoatDoor();
       game.chooseFinalDoor(askStayOrSwitch());
       announceResult();
+      games.add(game);
       if (!askToPlayAgain()) {
+        printSummary(games);
         return;
       }
     }
@@ -143,6 +148,25 @@ public class Host {
       System.out.printf("Oops, you %s door %d and got a GOAT. The car was behind door %d.%n",
           action, game.getFinalDoor() + 1, game.getCarDoor() + 1);
     }
+  }
+
+  // Prints how many games were played and won, and the winning rate, in total and for each strategy (stay or switch).
+  private void printSummary(List<MontyHallGame> games) {
+    List<MontyHallGame> stayed = games.stream().filter(g -> !g.hasSwitched()).toList();
+    List<MontyHallGame> switched = games.stream().filter(MontyHallGame::hasSwitched).toList();
+    System.out.println();
+    System.out.printf("%-18s | %6s | %6s | %12s%n", "", "Played", "Won", "Winning rate");
+    System.out.println("-".repeat(18) + "-+-" + "-".repeat(6) + "-+-" + "-".repeat(6) + "-+-" + "-".repeat(12));
+    printSummaryRow("Total", games);
+    printSummaryRow("Strategy: STAY", stayed);
+    printSummaryRow("Strategy: SWITCH", switched);
+  }
+
+  // Prints one row of the summary table. Shows "-" as the winning rate when no games were played.
+  private void printSummaryRow(String label, List<MontyHallGame> games) {
+    long wins = games.stream().filter(MontyHallGame::isWinning).count();
+    String rate = games.isEmpty() ? "-" : String.format("%.2f%%", 100.0 * wins / games.size());
+    System.out.printf("%-18s | %6d | %6d | %12s%n", label, games.size(), wins, rate);
   }
 
   // Returns true if the player presses Enter to play another round, false if they type "exit" (any case).
