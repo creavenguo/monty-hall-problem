@@ -12,9 +12,11 @@ public class Host {
   // ANSI colour codes, used by highlight(). Colour is only shown in a real terminal, and never if NO_COLOR is set.
   private static final String BOLD = "\u001B[1m"; // bold in the terminal's default colour
   private static final String RED = "\u001B[91m"; // bright red (not bold), for invalid input
-  private static final String GREEN = "\u001B[1;32m";
+  private static final String GREEN = "\u001B[32m"; // green (not bold), for the win message
+  private static final String YELLOW = "\u001B[93m"; // bright yellow (not bold), for the lose message
   private static final String CYAN = "\u001B[1;36m";
   private static final String RESET = "\u001B[0m";
+  private static final String BOLD_OFF = "\u001B[22m"; // ends bold only, keeping the current colour
   private static final boolean COLOR_ENABLED =
       System.console() != null && System.console().isTerminal() && System.getenv("NO_COLOR") == null;
 
@@ -84,7 +86,8 @@ public class Host {
     List<MontyHallGame> games = new ArrayList<>(); // every finished game, for the summary
     try {
       for (int round = 1; ; round++) {
-        System.out.printf("%n%s%n", highlight(String.format("--- Playing (Round %d) ---", round), BOLD));
+        System.out.println();
+        printBox(String.format("Playing (Round %d)", round));
         game = new MontyHallGame(numDoors); // a new game for every round
         game.chooseDoor(askForDoor());
         revealOneGoatDoor();
@@ -168,12 +171,29 @@ public class Host {
   private void announceResult() {
     String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
-      System.out.printf("Congratulations! You %s door %d and %s!%n",
-          action, game.getFinalDoor() + 1, highlight("WON the CAR", GREEN));
+      String message = String.format("Congratulations! You %s door %s and won the %s!",
+          action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("CAR"));
+      printBox(message, GREEN);
     } else {
-      System.out.printf("Oops, you %s door %d and got a %s. The car was behind door %d.%n",
-          action, game.getFinalDoor() + 1, highlight("GOAT", BOLD), game.getCarDoor() + 1);
+      String message = String.format("Oops, you %s door %s and got a %s. The car was behind door %s.",
+          action, bold(String.valueOf(game.getFinalDoor() + 1)), bold("GOAT"),
+          bold(String.valueOf(game.getCarDoor() + 1)));
+      printBox(message, YELLOW);
     }
+  }
+
+  // Prints the message inside a box, in the terminal's default colour.
+  private static void printBox(String message) {
+    printBox(message, "");
+  }
+
+  // Prints the message inside a box, with the message and the border in the given colour.
+  private static void printBox(String message, String color) {
+    int width = message.replaceAll("\u001B\\[[0-9;]*m", "").length(); // visible length, without colour codes
+    String border = "+" + "-".repeat(width + 4) + "+";
+    System.out.println(highlight(border, color));
+    System.out.println(highlight("|  " + message + "  |", color));
+    System.out.println(highlight(border, color));
   }
 
   // Prints how many games were played and won, and the winning rate, in total and for each strategy (stay or switch).
@@ -213,6 +233,12 @@ public class Host {
   // Returns text in the given colour, or unchanged if colour is not enabled.
   private static String highlight(String text, String color) {
     return COLOR_ENABLED ? color + text + RESET : text;
+  }
+
+  // Returns text in bold, or unchanged if colour is not enabled.
+  // Unlike highlight(), it ends only the bold, so it can be used inside a highlight() and keep its colour.
+  private static String bold(String text) {
+    return COLOR_ENABLED ? BOLD + text + BOLD_OFF : text;
   }
 
   // Reads the next line the player types.
