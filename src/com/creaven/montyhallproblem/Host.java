@@ -9,6 +9,15 @@ import java.util.Scanner;
  */
 public class Host {
 
+  // ANSI colour codes, used by highlight(). Colour is only shown in a real terminal, and never if NO_COLOR is set.
+  private static final String BOLD = "\u001B[1m"; // bold in the terminal's default colour
+  private static final String RED = "\u001B[91m"; // bright red (not bold), for invalid input
+  private static final String GREEN = "\u001B[1;32m";
+  private static final String CYAN = "\u001B[1;36m";
+  private static final String RESET = "\u001B[0m";
+  private static final boolean COLOR_ENABLED =
+      System.console() != null && System.console().isTerminal() && System.getenv("NO_COLOR") == null;
+
   private final Scanner scanner = new Scanner(System.in);
 
   private int numDoors;       // chosen once by the player, used for every round
@@ -32,28 +41,31 @@ public class Host {
   private void printWelcome() {
     System.out.println("""
 
-        +==============================================+
-        |                                              |
-        |            THE  MONTY  HALL  GAME            |
-        |                                              |
-        +==============================================+
-
-        Behind one of the doors is a brand-new CAR.
-        Behind every other door is a GOAT.
-
-          1. Pick a door.
-          2. The host, who knows where the car is, opens
-             another door to reveal a goat.
-          3. Decide: STAY with your door, or SWITCH to
-             another closed door.
-
-        If the car is behind your final door, you win it!
-        """);
+        +======================================================+
+        |                                                      |
+        |                %s                |
+        |                                                      |
+        +------------------------------------------------------+
+        |                                                      |
+        |  Behind one of the doors is a brand-new CAR.         |
+        |  Behind every other door is a GOAT.                  |
+        |                                                      |
+        |    1. Pick a door.                                   |
+        |    2. The host, who knows where the car is, opens    |
+        |       another door to reveal a goat.                 |
+        |    3. Decide: STAY with your door, or SWITCH to      |
+        |       another closed door.                           |
+        |                                                      |
+        |  If the car is behind your final door, you win it!   |
+        |                                                      |
+        +======================================================+
+        """.formatted(highlight("THE  MONTY  HALL  GAME", CYAN)));
   }
 
   private int askForNumDoors() {
     while (true) {
-      System.out.printf("How many doors would you like to play with (at least %d)? ", MontyHallGame.MIN_DOORS);
+      System.out.printf("%s would you like to play with (at least %d)? ",
+          highlight("How many doors", BOLD), MontyHallGame.MIN_DOORS);
       try {
         int doors = Integer.parseInt(readLine().trim());
         if (doors >= MontyHallGame.MIN_DOORS) {
@@ -63,7 +75,7 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Too few doors or not a number: the prompt already explains the rules.
-      System.out.println("Invalid input. Please try again.");
+      System.out.println(highlight("Invalid input. Please try again.", RED));
     }
   }
 
@@ -72,7 +84,7 @@ public class Host {
     List<MontyHallGame> games = new ArrayList<>(); // every finished game, for the summary
     try {
       for (int round = 1; ; round++) {
-        System.out.printf("%n--- Playing (Round %d) ---%n", round);
+        System.out.printf("%n%s%n", highlight(String.format("--- Playing (Round %d) ---", round), BOLD));
         game = new MontyHallGame(numDoors); // a new game for every round
         game.chooseDoor(askForDoor());
         revealOneGoatDoor();
@@ -92,7 +104,7 @@ public class Host {
   // Asks for a door from 1 to numDoors and returns it as 0..numDoors-1 (the game's numbering).
   private int askForDoor() {
     while (true) {
-      System.out.printf("Which door do you choose (1-%d)? ", numDoors);
+      System.out.printf("%s do you choose (1-%d)? ", highlight("Which door", BOLD), numDoors);
       String input = readLine();
       try {
         int door = Integer.parseInt(input.trim()) - 1;
@@ -103,14 +115,15 @@ public class Host {
         // not a number: falls through to the message below
       }
       // Out of range or not a number: the prompt already explains the rules.
-      System.out.println("Invalid input. Please try again.");
+      System.out.println(highlight("Invalid input. Please try again.", RED));
     }
   }
 
   // The host opens one goat door (never the player's door, never the car door) and announces it.
   private void revealOneGoatDoor() {
     int revealedDoor = game.revealOneGoatDoor();
-    System.out.printf("The host opens door %d. It's a goat!%n", revealedDoor + 1);
+    System.out.printf("The host opens door %s to reveal a %s!%n",
+        highlight(String.valueOf(revealedDoor + 1), BOLD), highlight("GOAT", BOLD));
   }
 
   // Asks whether the player stays with their door or switches. Returns the player's final door.
@@ -121,11 +134,11 @@ public class Host {
     int chosenDoor = game.getChosenDoor();
     boolean threeDoors = numDoors == 3;
     String prompt = threeDoors
-        ? String.format("Would you like to STAY with door %d, or SWITCH to door %d? "
-            + "Type y to SWITCH, Enter to STAY. ", chosenDoor + 1, game.getOtherClosedDoor() + 1)
+        ? String.format("Would you like to STAY with door %d, or SWITCH to door %d? %s. ",
+            chosenDoor + 1, game.getOtherClosedDoor() + 1, highlight("Type y to SWITCH, Enter to STAY", BOLD))
         : String.format("Would you like to STAY with door %d, or SWITCH to another door (1-%d, excluding %d and %d)? "
-            + "Type the door number to SWITCH, Enter to STAY. ", chosenDoor + 1, numDoors, chosenDoor + 1,
-            game.getRevealedDoor() + 1);
+            + "%s. ", chosenDoor + 1, numDoors, chosenDoor + 1, game.getRevealedDoor() + 1,
+            highlight("Type the door number to SWITCH, Enter to STAY", BOLD));
     while (true) {
       System.out.print(prompt);
       String input = readLine();
@@ -147,7 +160,7 @@ public class Host {
         }
       }
       // Anything else: the prompt already explains the rules.
-      System.out.println("Invalid input. Please try again.");
+      System.out.println(highlight("Invalid input. Please try again.", RED));
     }
   }
 
@@ -155,10 +168,11 @@ public class Host {
   private void announceResult() {
     String action = game.hasSwitched() ? "switched to" : "stayed with";
     if (game.isWinning()) {
-      System.out.printf("Congratulations! You %s door %d and WON the car!%n", action, game.getFinalDoor() + 1);
+      System.out.printf("Congratulations! You %s door %d and %s!%n",
+          action, game.getFinalDoor() + 1, highlight("WON the CAR", GREEN));
     } else {
-      System.out.printf("Oops, you %s door %d and got a GOAT. The car was behind door %d.%n",
-          action, game.getFinalDoor() + 1, game.getCarDoor() + 1);
+      System.out.printf("Oops, you %s door %d and got a %s. The car was behind door %d.%n",
+          action, game.getFinalDoor() + 1, highlight("GOAT", BOLD), game.getCarDoor() + 1);
     }
   }
 
@@ -192,8 +206,13 @@ public class Host {
       if (input.trim().equalsIgnoreCase("exit")) {
         return false;
       }
-      System.out.println("Invalid input. Please try again.");
+      System.out.println(highlight("Invalid input. Please try again.", RED));
     }
+  }
+
+  // Returns text in the given colour, or unchanged if colour is not enabled.
+  private static String highlight(String text, String color) {
+    return COLOR_ENABLED ? color + text + RESET : text;
   }
 
   // Reads the next line the player types.
