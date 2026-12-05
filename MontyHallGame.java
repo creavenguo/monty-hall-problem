@@ -77,6 +77,14 @@ public final class MontyHallGame {
     return revealedDoor;
   }
 
+  /**
+   * Returns true if the player may switch to {@code door}: a valid door that is still closed,
+   * so neither the player's chosen door nor the revealed door.
+   */
+  public boolean canSwitchTo(int door) {
+    return door >= 0 && door < numDoors && door != chosenDoor && door != revealedDoor;
+  }
+
   /** The player decides on their final door: their chosen door to stay, or another closed door to switch. */
   public void chooseFinalDoor(int door) {
     finalDoor = door;

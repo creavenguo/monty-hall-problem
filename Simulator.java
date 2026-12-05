@@ -126,7 +126,7 @@ public class Simulator {
         }
         try {
           int door = Integer.parseInt(input.trim()) - 1;
-          if (door >= 0 && door < numDoors && door != chosenDoor && door != revealedDoor) {
+          if (game.canSwitchTo(door)) {
             return door;
           }
         } catch (NumberFormatException e) {
