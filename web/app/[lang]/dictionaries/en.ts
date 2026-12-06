@@ -7,6 +7,8 @@ export const en = {
   shareImage: "/share/en.png", // the picture in link previews (1200 x 630), in public/
   shareImageAlt: 'The Monty Hall Game: three doors, and the host asking "Stay or switch?"',
   themes: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
+  languageName: "EN", // in the language switcher, written in this language
+  languagesLabel: "Language", // the language switcher's name for screen readers
   welcomeTitle: "THE  MONTY  HALL  GAME", // shown in bold where it appears in welcomeBox
   welcomeBox: `+================================================+
 |                                                |

@@ -4,6 +4,9 @@ export const LOCALES = ["en", "zh"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
+// The cookie that keeps the language the visitor chose with the language switcher (see LanguageSwitcher.tsx).
+export const LANGUAGE_COOKIE = "lang";
+
 export function hasLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
 }

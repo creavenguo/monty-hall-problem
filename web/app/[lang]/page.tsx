@@ -1,13 +1,14 @@
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
-import { hasLocale } from "@/lib/i18n";
+import { hasLocale, LOCALES } from "@/lib/i18n";
 import { isBorderLine } from "@/lib/borderLine";
+import LanguageSwitcher from "../LanguageSwitcher";
 import Terminal from "../Terminal";
 import ThemeSwitcher from "../ThemeSwitcher";
 import { wideSlots } from "../wideSlots";
 import { getDictionary, type Dictionary } from "./dictionaries";
 
-// The game's page in one language: the theme switcher, then a terminal-style panel with the welcome box (like
+// The game's page in one language: the theme and language switchers, then a terminal-style panel with the welcome box (like
 // Host.printWelcome(), narrowed to 50 characters for phones), followed by the conversation between the host and
 // the player.
 export default async function Home({ params }: PageProps<"/[lang]">) {
@@ -18,7 +19,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const dict = getDictionary(lang);
   return (
     <div className="page">
-      <ThemeSwitcher labels={dict.themes} />
+      {/* The page's settings, above the panel at the right: Light Dark System | EN 中文 */}
+      <div className="settings">
+        <ThemeSwitcher labels={dict.themes} />
+        <span className="separator" aria-hidden="true">|</span>
+        <LanguageSwitcher current={lang} label={dict.languagesLabel} languages={LOCALES.map((locale) => ({
+          locale, name: getDictionary(locale).languageName, htmlLang: getDictionary(locale).htmlLang }))} />
+      </div>
       <main className="terminal">
         <Welcome dict={dict} />
         <Terminal texts={dict.game} />

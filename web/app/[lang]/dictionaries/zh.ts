@@ -7,6 +7,8 @@ export const zh = {
   shareImage: "/share/en.png", // the English picture until the Chinese one is made (step 4)
   shareImageAlt: "蒙提霍尔游戏：三扇门，主持人问「坚持还是换门？」",
   themes: { label: "外观", light: "浅色", dark: "深色", system: "系统" },
+  languageName: "中文",
+  languagesLabel: "语言",
   welcomeTitle: "蒙 提 霍 尔 游 戏",
   welcomeBox: `+================================================+
 |                                                |

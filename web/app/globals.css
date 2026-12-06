@@ -47,11 +47,13 @@ body {
   max-width: calc(80 * 0.6 * 0.9rem + 3rem + 2px);
 }
 
-/* Three small text buttons above the panel, at the right. The chosen one is bold, decided by data-theme on <html>
-   (no attribute = System), so it is right from the first paint. */
-.theme-switcher {
+/* The settings above the panel, at the right, in small text: three theme buttons, a separator, then the
+   language links (Light Dark System | EN 中文). Every label sits on the same baseline, like text on one line:
+   otherwise each label is placed by its own font's height, and Chinese (in a taller fallback font) sits lower. */
+.settings {
   display: flex;
   justify-content: flex-end;
+  align-items: baseline;
   gap: 0.25rem;
   margin-bottom: 0.5rem;
   padding-right: 0.25rem;
@@ -60,22 +62,35 @@ body {
   color: var(--muted);
 }
 
-.theme-switcher button {
+.theme-switcher,
+.language-switcher {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.theme-switcher button,
+.language-switcher a {
   border: none;
   background: none;
   color: inherit;
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
   padding: 0.125rem 0.25rem;
 }
 
-.theme-switcher button:hover {
+.theme-switcher button:hover,
+.language-switcher a:hover {
   color: var(--foreground);
 }
 
+/* The chosen theme is bold, decided by data-theme on <html> (no attribute = System), so it is right from the
+   first paint. The current language is bold too. */
 :root:not([data-theme]) .theme-switcher .system,
 :root[data-theme="light"] .theme-switcher .light,
-:root[data-theme="dark"] .theme-switcher .dark {
+:root[data-theme="dark"] .theme-switcher .dark,
+.language-switcher .current {
   color: var(--foreground);
   font-weight: bold;
 }
