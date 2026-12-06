@@ -5,6 +5,7 @@ Usage (from the project folder):
     python3 test/play_manual_mode.py <doors> <rounds> # runs one session
 
 The game is compiled once, into a temporary folder, so the project folder stays clean.
+The folder is deleted when the script ends.
 In every session the player stays and switches in turn, round by round, and in round 1 types
 one invalid answer at each question, which must be rejected.
 
@@ -24,6 +25,7 @@ import glob
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -211,13 +213,16 @@ def main():
 
     classes = compile_game()
     failed = False
-    for doors, rounds in sessions:
-        problems, summary = play_session(classes, doors, rounds)
-        print(f"doors={doors} rounds={rounds}: {'PROBLEMS' if problems else 'OK'}")
-        for problem in problems:
-            print("  - " + problem)
-        print(summary + "\n")
-        failed = failed or bool(problems)
+    try:
+        for doors, rounds in sessions:
+            problems, summary = play_session(classes, doors, rounds)
+            print(f"doors={doors} rounds={rounds}: {'PROBLEMS' if problems else 'OK'}")
+            for problem in problems:
+                print("  - " + problem)
+            print(summary + "\n")
+            failed = failed or bool(problems)
+    finally:
+        shutil.rmtree(classes, ignore_errors=True)  # also when a session fails with an error
     sys.exit(1 if failed else 0)
 
 

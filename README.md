@@ -51,6 +51,16 @@ python3 test/play_manual_mode.py
 
 Plays manual mode with several door counts and checks every round against the rules.
 
+For the web version, start the app (`npm run dev`), then in another terminal:
+
+```sh
+cd web
+npm test
+```
+
+Plays the same sessions in headless Google Chrome at phone size, and also checks that the boxes fit on the screen,
+that a new game starts after the summary, and that the browser console shows no errors.
+
 ## Project layout
 
 | File | Purpose |
@@ -61,6 +71,7 @@ Plays manual mode with several door counts and checks every round against the ru
 | `test/play_manual_mode.py` | Plays manual mode and checks the results |
 | `web/lib/MontyHallGame.ts` | The rules, ported to TypeScript for the web version |
 | `web/app/` | The web page: the welcome box, the conversation and the summary |
+| `web/test/play-game.mjs` | Plays the web version in a browser and checks the results |
 
 ## License
 
