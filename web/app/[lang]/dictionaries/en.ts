@@ -1,6 +1,7 @@
 // The English texts of the page. Every language's file has the same shape (see Dictionary in ../dictionaries.ts).
 export const en = {
   htmlLang: "en", // for <html lang>: tells browsers, screen readers and search engines the page's language
+  ogLocale: "en_US", // the language of link previews (Open Graph's language_TERRITORY form)
   title: "The Monty Hall Game",
   description: "Play the Monty Hall game in a terminal-style page: stay or switch?",
   homeScreenTitle: "Monty Hall", // the name under the icon on an iPhone home screen

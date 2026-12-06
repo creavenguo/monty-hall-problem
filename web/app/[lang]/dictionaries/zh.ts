@@ -1,6 +1,7 @@
 // The Simplified Chinese texts of the page, the same shape as en.ts (see it for what each text is for).
 export const zh = {
   htmlLang: "zh-Hans",
+  ogLocale: "zh_CN",
   title: "蒙提霍尔游戏",
   description: "在终端风格的页面里玩蒙提霍尔游戏：坚持，还是换门？",
   homeScreenTitle: "蒙提霍尔",

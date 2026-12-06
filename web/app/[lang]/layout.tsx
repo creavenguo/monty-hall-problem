@@ -23,6 +23,16 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     metadataBase: new URL("https://montyhall.creavenguo.com"), // makes the links below full addresses
     title: dict.title,
     description: dict.description,
+    // This page's own address, and its translations: tells search engines that /en and /zh are the same page in
+    // two languages (so each is shown to people of its language, not treated as a copy). "/" picks a language
+    // for the visitor, so it is the default for everyone else.
+    alternates: {
+      canonical: `/${lang}`,
+      languages: {
+        ...Object.fromEntries(LOCALES.map((locale) => [getDictionary(locale).htmlLang, `/${locale}`])),
+        "x-default": "/",
+      },
+    },
     // The title and description shown when the link is shared (iMessage, WhatsApp, Slack, X, ...).
     openGraph: {
       title: dict.title,
@@ -30,6 +40,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
       url: `/${lang}`,
       siteName: dict.title,
       type: "website",
+      locale: dict.ogLocale,
+      alternateLocale: LOCALES.filter((locale) => locale !== lang).map((locale) => getDictionary(locale).ogLocale),
       images: [{ url: dict.shareImage, width: 1200, height: 630, alt: dict.shareImageAlt }],
     },
     twitter: {
