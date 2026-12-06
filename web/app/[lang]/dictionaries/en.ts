@@ -44,8 +44,8 @@ export const en = {
     askSwitchThreeDoors: "Host: Would you like to stay with door {chosen}, or switch to door {other}?",
     askSwitch: "Host: Would you like to stay with door {chosen}, or switch to another door "
       + "(1-{doors}, excluding {chosen} and {revealed})?",
-    howToSwitchThreeDoors: "(Type **y** to SWITCH, press **Enter** to STAY.)",
-    howToSwitch: "(Type **the door number** to SWITCH, press **Enter** to STAY.)",
+    howToSwitchThreeDoors: "(Press **Enter** to STAY, or type **y** to SWITCH.)",
+    howToSwitch: "(Press **Enter** to STAY, or type a **door number** to SWITCH.)",
     switchNote: "(SWITCH)", // after the player's answer, e.g. "You:  y (SWITCH)"
     stayNote: "(STAY)",
     stayedWith: "stayed with", // {action} in won and lost
