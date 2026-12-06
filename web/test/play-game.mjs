@@ -307,15 +307,17 @@ async function checkFit(game, problems) {
 
 // ---- Main ----
 
-// Opens the page and waits until the player can type.
+// Opens the page and waits until the player can type: until React has started and handles the input
+// (React keeps its event handlers on the element, under a key starting with "__reactProps").
 async function loadPage(browser, url) {
   await browser.send("Page.navigate", { url });
   await browser.send("Runtime.evaluate", {
-    expression: `new Promise((resolve) => { const check = () => document.querySelector(".input-line input")
-      ? resolve() : setTimeout(check, 50); check(); })`,
+    expression: `new Promise((resolve) => { const check = () => {
+      const input = document.querySelector(".input-line input");
+      input && Object.keys(input).some((key) => key.startsWith("__reactProps")) ? resolve() : setTimeout(check, 20);
+    }; check(); })`,
     awaitPromise: true,
   });
-  await sleep(500); // let React finish starting, so typing reaches the input
 }
 
 async function main() {
