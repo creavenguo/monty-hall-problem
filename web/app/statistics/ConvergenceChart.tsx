@@ -31,11 +31,11 @@ export default function ConvergenceChart({ points, lastRound }: { points: Conver
   // When the two lines end closer than a line of text, push their end labels apart (SWITCH up, STAY down, or the
   // reverse when STAY is higher). The plot area is the chart height minus the top margin, x-axis and bottom margin.
   const end = shown[shown.length - 1];
-  const gap = ((end.switch - end.stay) / lastRound) * (CHART_HEIGHT - 16 - 40 - 8); // pixels, SWITCH above if > 0
+  const gap = ((end.switch - end.stay) / lastRound) * (CHART_HEIGHT - 16 - 40 - 12); // pixels, SWITCH above if > 0
   const push = (Math.max(0, 16 - Math.abs(gap)) / 2) * (gap >= 0 ? 1 : -1);
   return (
     <LineChart responsive data={shown} style={{ width: "100%", height: CHART_HEIGHT }}
-      margin={{ top: 16, right: 64, bottom: 8, left: 0 }}>
+      margin={{ top: 16, right: 64, bottom: 12, left: 0 }}>
       <CartesianGrid stroke="var(--grid)" vertical={false} />
       <XAxis dataKey="round" type="number" domain={[0, lastRound]} ticks={ticks} tick={{ fill: "var(--muted)" }}
         stroke="var(--grid)" label={{ value: "Round", position: "insideBottom", offset: -4, fill: "var(--muted)" }}

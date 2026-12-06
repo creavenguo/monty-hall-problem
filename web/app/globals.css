@@ -380,3 +380,9 @@ body {
 .statistics-panel > section:first-child > h2 {
   margin-top: 0; /* the panel's padding is enough above the first chart */
 }
+
+/* A line under each chart but the last, to tell the charts apart on the shared panel. */
+.statistics-panel > section:not(:last-child) {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--grid);
+}
