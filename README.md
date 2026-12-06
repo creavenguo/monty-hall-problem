@@ -60,7 +60,8 @@ npm test
 
 Plays the same sessions in headless Google Chrome at phone size, and also checks that the boxes fit on the screen,
 that the game ends after the summary, the 80-character panel on desktop, the phone keyboard and screen reader
-settings, the icons and share image, and that the browser console shows no errors.
+settings, the icons and share image, and that the browser console shows no errors. The Chinese page gets a shorter
+smoke test with the same checks, and the language redirect and switch are checked too.
 
 ## Project layout
 
