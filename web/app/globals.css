@@ -13,6 +13,13 @@
   --lose: light-dark(#b89a00, #f2cc60); /* bright yellow, like LOSE (a darker yellow on light, to stay readable) */
   --narration: light-dark(#a1a3a5, #93999f); /* dim, like NARRATION: 42% / 60% of the text colour on the panel */
   --warning: light-dark(#cf222e, #ff7b72); /* bright red, like WARNING */
+  /* The two strategies on the statistics page. SWITCH is the game's WIN green, to say that switching is the
+     better choice; STAY is violet, a clearly different hue (orange or red would look like the green to red-green
+     colour-blind readers). Checked for colour-blind readers on the panel colour of each theme, and each line is
+     also labelled with its name. */
+  --stay: light-dark(#6a4ce2, #9887ef);
+  --switch: var(--win);
+  --grid: light-dark(#d0d7de, #30363d); /* chart gridlines and axes: unlike --border, visible on the dark panel */
 }
 
 :root[data-theme="light"] {
@@ -237,4 +244,95 @@ body {
   color: inherit;
   font: inherit;
   caret-color: var(--foreground);
+}
+
+/* The statistics page (/statistics): the charts on a panel like the game's terminal. */
+.statistics {
+  width: 100%;
+  min-width: 0; /* lets the panel shrink to a phone's width: the chart then fits itself to the panel */
+  max-width: 60rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--terminal);
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
+.statistics h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* The box shown when hovering over a round of a chart: like a small panel, text kept exactly as written so the
+   padded names and numbers line up. */
+.chart-tooltip {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--terminal);
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.chart-tooltip-round {
+  color: var(--muted);
+}
+
+/* A short line in the strategy's colour before its name. */
+.chart-tooltip-sample {
+  display: inline-block;
+  width: 0.9em;
+  height: 2px;
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+/* Above the charts: how many rounds every chart shows (from round 0), with a slider and quick buttons. */
+.rounds-control {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.rounds-control label {
+  min-width: 13ch; /* room for "Rounds 0–1,000", so the slider does not move while it is dragged */
+}
+
+.rounds-control input[type="range"] {
+  flex: 1;
+  accent-color: var(--foreground);
+  cursor: pointer;
+}
+
+.rounds-quick {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* Like the game page's theme buttons: plain text, the chosen one bold. */
+.rounds-quick button {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 0.125rem 0.25rem;
+}
+
+.rounds-quick button:hover,
+.rounds-quick button.current {
+  color: var(--foreground);
+}
+
+.rounds-quick button.current {
+  font-weight: bold;
+}
+
+.statistics h2:first-child {
+  margin-top: 0; /* the panel's padding is enough above the first chart */
 }
