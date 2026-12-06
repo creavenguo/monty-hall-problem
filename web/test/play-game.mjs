@@ -58,11 +58,20 @@ async function openBrowser() {
   const profile = mkdtempSync(join(tmpdir(), "monty-hall-test-"));
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"],
-  { stdio: "ignore" });
+  { stdio: ["ignore", "ignore", "pipe"] });
+  let chromeErrors = "";
+  chrome.stderr.on("data", (data) => { chromeErrors = (chromeErrors + data).slice(-2000); });
+  let exited = false;
+  chrome.once("exit", () => { exited = true; });
+  chrome.once("error", (error) => { exited = true; chromeErrors += error.message; }); // e.g. Chrome not found
 
-  // Chrome writes the port it chose into the profile folder.
+  // Chrome writes the port it chose into the profile folder. A first start on a fresh CI machine can be slow.
   const portFile = join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+  for (let i = 0; i < 300 && !existsSync(portFile) && !exited; i++) await sleep(100);
+  if (!existsSync(portFile)) {
+    chrome.kill();
+    throw new Error(`Chrome did not start (${exited ? "it exited" : "no answer after 30 s"}). Its output:\n${chromeErrors}`);
+  }
   const port = readFileSync(portFile, "utf8").split("\n")[0];
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const socket = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
