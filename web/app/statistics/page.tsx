@@ -18,6 +18,9 @@ export default function Statistics() {
   const rows = fs.readFileSync(CSV_FILE, "utf-8").trim().split("\n").slice(1) // without the header
     .map((line) => line.split(","))
     .filter(([doors]) => Number(doors) <= MAX_CHART_DOORS);
+  if (rows.length === 0) {
+    throw new Error(`${CSV_FILE} has no results for ${MAX_CHART_DOORS} doors or fewer`);
+  }
   // The rounds played for each door count, as many as the run was given with --rounds; the round slider picks how
   // many of them the charts show.
   const rounds = Math.max(...rows.map(([, , round]) => Number(round)));
