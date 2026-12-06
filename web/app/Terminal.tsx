@@ -4,6 +4,7 @@
 // the same questions, answers, narration, warnings and result boxes. Keep the two in step.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { isBorderLine } from "@/lib/borderLine";
 import { MontyHallGame } from "@/lib/MontyHallGame";
 
 // ---- Lines of output ----
@@ -308,10 +309,12 @@ export default function Terminal() {
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
     <div onClick={() => inputRef.current?.focus()}>
-      {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears. */}
+      {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears.
+          Box border lines are hidden from them (see isBorderLine). */}
       <div aria-live="polite">
         {lines.map((l, i) => (
-          <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}>
+          <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}
+            aria-hidden={l.fixed && isBorderLine(l.parts.map(partText).join("")) ? true : undefined}>
             {l.parts.map((part, j) => (typeof part === "string" ? part : (
               <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
             )))}

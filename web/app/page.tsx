@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { isBorderLine } from "@/lib/borderLine";
 import Terminal from "./Terminal";
 import ThemeSwitcher from "./ThemeSwitcher";
 
@@ -15,12 +17,11 @@ export default function Home() {
   );
 }
 
-function Welcome() {
-  return (
-    <>
-      {`+================================================+
+const TITLE = "THE  MONTY  HALL  GAME";
+
+const WELCOME_BOX = `+================================================+
 |                                                |
-|             `}<span className="title">THE  MONTY  HALL  GAME</span>{`             |
+|             THE  MONTY  HALL  GAME             |
 |                                                |
 +------------------------------------------------+
 |                                                |
@@ -36,8 +37,17 @@ function Welcome() {
 |  If the car is behind your final door,         |
 |  you win it!                                   |
 |                                                |
-+================================================+
-`}
-    </>
-  );
++================================================+`;
+
+// The welcome box, with the title in cyan. Border lines are hidden from screen readers (see isBorderLine).
+function Welcome() {
+  return WELCOME_BOX.split("\n").map((text, i) => {
+    if (isBorderLine(text)) {
+      return <span key={i} aria-hidden="true">{text + "\n"}</span>;
+    }
+    const [before, after] = text.split(TITLE);
+    return after === undefined ? <Fragment key={i}>{text + "\n"}</Fragment> : (
+      <Fragment key={i}>{before}<span className="title">{TITLE}</span>{after + "\n"}</Fragment>
+    );
+  });
 }
