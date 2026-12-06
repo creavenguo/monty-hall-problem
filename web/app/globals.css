@@ -200,8 +200,9 @@ body {
   animation: caret-blink 1s steps(1) infinite; /* 0.5s on, 0.5s off: the browsers' own cursor blink */
 }
 
-/* Before the first tap: only on touch screens. Computers already show the real cursor then. */
-.fake-caret.until-tap {
+/* While the input has the cursor: only on touch screens, whose keyboard is not open (Terminal.tsx). Computers
+   already show the real cursor then. */
+.fake-caret.touch-only {
   display: none;
 }
 
@@ -210,7 +211,7 @@ body {
     width: 2px; /* iOS draws its cursor about 2px thick */
   }
 
-  .fake-caret.until-tap {
+  .fake-caret.touch-only {
     display: block;
   }
 }

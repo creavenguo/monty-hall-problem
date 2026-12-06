@@ -242,10 +242,11 @@ export default function Terminal({ texts }: { texts: Texts }) {
   const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
   const answered = useRef(false); // true once the player has answered: from then on, the page follows the lines
-  // For the drawn cursor (see caretClass): whether the player has tapped or clicked the conversation yet, and
-  // whether the input has the cursor.
+  // For the drawn cursor (see caretClass): whether the player has tapped or clicked the conversation yet, whether
+  // the input has the cursor, and whether a phone's keyboard is open.
   const [tapped, setTapped] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const invalidInput = line("warning", texts.invalidInput);
 
   // Ready to type on: the cursor on the input line, without scrolling, so the page still opens at its top (with the
@@ -253,6 +254,20 @@ export default function Terminal({ texts }: { texts: Texts }) {
   // shows meanwhile (see caretClass).
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Whether a phone's keyboard is open: it covers the bottom of the screen, so the visible part of the page (the
+  // visual viewport) is much shorter than the page's window. Pinch-zooming also shrinks the visible part, so its
+  // height is measured at normal size (times the zoom scale).
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) {
+      return;
+    }
+    const check = () => setKeyboardOpen(window.innerHeight - viewport.height * viewport.scale > 100);
+    viewport.addEventListener("resize", check);
+    check();
+    return () => viewport.removeEventListener("resize", check);
   }, []);
 
   // Keep the latest lines in view as the conversation grows: after each answer, scroll the page to its very
@@ -375,14 +390,23 @@ export default function Terminal({ texts }: { texts: Texts }) {
 
   // A blinking cursor drawn on the input line wherever the real one is not shown, as a terminal always shows its
   // cursor (see .fake-caret in globals.css): whenever the input does not have the cursor (e.g. the player tapped or
-  // clicked outside it), and, before the first tap, on touch screens even though it has ("until-tap"): they show no
-  // real cursor until a tap opens the keyboard, while computers do. Never once something is typed.
-  const caretClass = input !== "" ? null : !focused ? "fake-caret" : !tapped ? "fake-caret until-tap" : null;
+  // clicked outside it), and on touch screens ("touch-only") whenever their keyboard is not open, even though the
+  // input has the cursor: phones show no real cursor without their keyboard (before the first tap, or after the
+  // keyboard was closed with its own button), while computers do. Never once something is typed.
+  const caretClass = input !== "" ? null
+    : !focused ? "fake-caret"
+    : !tapped || !keyboardOpen ? "fake-caret touch-only"
+    : null;
 
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
     <div onClick={() => {
       setTapped(true);
+      // If the input already has the cursor (e.g. the phone's keyboard was closed with its own button), take it away
+      // first: focusing it again then opens the keyboard, which focusing a focused input would not.
+      if (document.activeElement === inputRef.current) {
+        inputRef.current?.blur();
+      }
       inputRef.current?.focus();
     }}>
       {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears.

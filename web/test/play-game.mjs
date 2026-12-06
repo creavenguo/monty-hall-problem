@@ -29,8 +29,9 @@ Checked on the first load of each language's page:
   - the welcome box is at most 50 columns wide (a Chinese character takes 2), all its lines equally wide;
   - <html lang>, the link-preview language (og:locale), and the language's own share image;
   - the panel never scrolls sideways by itself;
-  - a cursor is drawn on the input line wherever the real one is not shown: on a touch screen before the first tap,
-    not while typing after a tap, and again after tapping outside the input (as a terminal always shows its cursor);
+  - a cursor is drawn on the input line wherever the real one is not shown (as a terminal always shows its cursor):
+    on a touch screen before the first tap, not while its keyboard is open after a tap, again once the keyboard is
+    closed with its own button (the input keeps the cursor), and after tapping outside the input;
   - the answer field types answers as entered on phones (no capitals, no autocorrect) and shows "send";
   - screen readers: new lines are read out (aria-live), box border lines are hidden from them, text lines are not;
   - the page stops iPhones enlarging the text in landscape (-webkit-text-size-adjust on <html>);
@@ -431,18 +432,30 @@ async function checkPage(browser, url, texts) {
     problems.push("<html> has no -webkit-text-size-adjust:100%, so iPhones enlarge the text in landscape");
   }
   if (page.twitterCard !== "summary_large_image") problems.push(`twitter:card is ${page.twitterCard}, expected summary_large_image`);
-  // The drawn cursor (this browser is a touch screen, see main): [before a tap, after a tap, after tapping outside].
+  // The drawn cursor (this browser is a touch screen, see main): [before a tap, after a tap with the keyboard open,
+  // after closing the keyboard with its own button, after tapping outside]. Headless Chrome has no keyboard, so
+  // the test makes one: it shortens the visible part of the page (the visual viewport) as a keyboard does.
   const caretShown = () => browser.evaluate(
     `(() => { const c = document.querySelector(".fake-caret"); return c !== null && getComputedStyle(c).display !== "none"; })()`);
+  const keyboard = (open) => browser.evaluate(`(() => {
+    if (${open}) Object.defineProperty(visualViewport, "height", { configurable: true, get: () => innerHeight - 300 });
+    else delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  })()`);
   const caret = [await caretShown()];
-  await browser.evaluate(`document.querySelector(".terminal .line").click()`); // a tap on the conversation
+  await browser.evaluate(`document.querySelector(".terminal .line").click()`); // a tap on the conversation...
+  await keyboard(true); // ...opens the keyboard
+  await sleep(50);
+  caret.push(await caretShown());
+  await keyboard(false); // the keyboard's own close button: the input keeps the cursor
   await sleep(50);
   caret.push(await caretShown());
   await browser.evaluate(`document.querySelector(".input-line input").blur()`); // a tap outside the input
   await sleep(50);
   caret.push(await caretShown());
-  if (String(caret) !== "true,false,true") {
-    problems.push(`the drawn cursor shows (before a tap, after a tap, after tapping outside): ${caret}, expected true,false,true`);
+  if (String(caret) !== "true,false,true,true") {
+    problems.push("the drawn cursor shows (before a tap, after a tap with the keyboard open, after closing the keyboard, "
+      + `after tapping outside): ${caret}, expected true,false,true,true`);
   }  if (page.htmlLang !== texts.htmlLang) problems.push(`<html lang> is ${page.htmlLang}, expected ${texts.htmlLang}`);
   if (page.ogLocale !== texts.ogLocale) problems.push(`og:locale is ${page.ogLocale}, expected ${texts.ogLocale}`);
   if (page.ogImage && new URL(page.ogImage).pathname !== texts.shareImage) {
