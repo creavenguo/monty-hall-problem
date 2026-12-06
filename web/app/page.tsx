@@ -1,13 +1,17 @@
 import Terminal from "./Terminal";
+import ThemeSwitcher from "./ThemeSwitcher";
 
-// The game's page: a terminal-style panel with the welcome box, the same as Host.printWelcome(),
-// followed by the conversation between the host and the player.
+// The game's page: the theme switcher, then a terminal-style panel with the welcome box, the same as
+// Host.printWelcome(), followed by the conversation between the host and the player.
 export default function Home() {
   return (
-    <main className="terminal">
-      <Welcome />
-      <Terminal />
-    </main>
+    <div className="page">
+      <ThemeSwitcher />
+      <main className="terminal">
+        <Welcome />
+        <Terminal />
+      </main>
+    </div>
   );
 }
 
