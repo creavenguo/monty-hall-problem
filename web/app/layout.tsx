@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image", // shows the share image (opengraph-image.png) full width
   },
   // The name under the icon when the page is added to an iPhone home screen.
   appleWebApp: {
