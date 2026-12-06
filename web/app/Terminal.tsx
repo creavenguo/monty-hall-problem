@@ -344,6 +344,9 @@ export default function Terminal() {
           spellCheck={false}
           autoComplete="off"
           aria-label="Your answer"
+          // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
+          // would report as a hydration mismatch. This ignores attribute differences on this element only.
+          suppressHydrationWarning
         />
       </div>
     </div>
