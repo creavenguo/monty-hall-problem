@@ -34,10 +34,23 @@ body {
   border-radius: 0.5rem;
   background: var(--terminal);
   font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
-  font-size: 0.9rem;
+  /* Small enough for the 56-character welcome box to fit across a phone (a character is about 0.6em wide,
+     so 56 characters need about 34em), but never bigger than 0.9rem on wider screens. */
+  font-size: min(0.9rem, calc((100vw - 2.5rem) / 34));
   line-height: 1.4;
   white-space: pre; /* keep spaces and line breaks, so the boxes line up */
-  overflow-x: auto; /* on narrow screens, scroll sideways instead of breaking the boxes */
+  overflow-x: auto; /* if a box is still too wide, scroll sideways instead of breaking it */
+}
+
+/* Phones: less space around the terminal, so the boxes fit. */
+@media (max-width: 600px) {
+  body {
+    padding: 0.5rem;
+  }
+
+  .terminal {
+    padding: 0.75rem;
+  }
 }
 
 .title {
@@ -45,9 +58,17 @@ body {
   font-weight: bold;
 }
 
-/* One line of output. An empty line still takes up a line, like in a terminal. */
+/* One line of output. An empty line still takes up a line, like in a terminal.
+   Text lines wrap when the screen is too narrow, like in a terminal; box and table lines ("fixed") never wrap,
+   so they keep their shape. */
 .line {
   min-height: 1.4em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.line.fixed {
+  white-space: pre;
 }
 
 /* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as reduced opacity. */

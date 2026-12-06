@@ -12,12 +12,17 @@ import { MontyHallGame } from "@/lib/MontyHallGame";
 type Style = "narration" | "win" | "lose" | "warning";
 // Part of a line: plain text, or text in bold (Host.bold()) and/or its own colour (Host.highlight()).
 type Part = string | { text: string; bold?: boolean; style?: Style | "title" };
-type Line = { style?: Style; parts: Part[] };
+// A line of output. Box and table lines are "fixed": they never wrap, so they keep their shape.
+type Line = { style?: Style; parts: Part[]; fixed?: boolean };
 
 const YOU = "You:  "; // starts every line the player types on
 
 function line(style: Style | undefined, ...parts: Part[]): Line {
   return { style, parts };
+}
+
+function fixedLine(style: Style | undefined, ...parts: Part[]): Line {
+  return { style, parts, fixed: true };
 }
 
 function bold(text: string): Part {
@@ -37,11 +42,80 @@ function boldDoor(door: number): Part {
   return bold(String(door + 1));
 }
 
+// The widest message a box holds on one line: "|  " + 50 + "  |" is as wide as the welcome box (56),
+// so boxes fit on a phone screen. Longer messages wrap onto more lines inside the box.
+const BOX_TEXT_WIDTH = 50;
+
 // The message inside a box, with the message and the border in the given style.
 function box(style: Style | undefined, ...parts: Part[]): Line[] {
-  const width = parts.map(partText).join("").length;
+  const rows = wrapParts(parts, BOX_TEXT_WIDTH);
+  const lengths = rows.map((row) => row.map(partText).join("").length);
+  const width = Math.max(...lengths);
   const border = "+" + "-".repeat(width + 4) + "+";
-  return [line(style, border), line(style, "|  ", ...parts, "  |"), line(style, border)];
+  return [
+    fixedLine(style, border),
+    ...rows.map((row, i) => fixedLine(style, "|  ", ...row, " ".repeat(width - lengths[i]) + "  |")),
+    fixedLine(style, border),
+  ];
+}
+
+// One character of a message, with its look, so a message can be wrapped without losing its bold and colour.
+type Char = { ch: string; bold?: boolean; style?: Style | "title" };
+
+// Splits a message into lines of at most maxWidth characters, breaking between words. The lines are kept
+// about the same length (not one long line and one short one). A message that fits stays on one line.
+function wrapParts(parts: Part[], maxWidth: number): Part[][] {
+  const chars: Char[] = parts.flatMap((part) => typeof part === "string"
+    ? [...part].map((ch) => ({ ch }))
+    : [...part.text].map((ch) => ({ ch, bold: part.bold, style: part.style })));
+  if (chars.length <= maxWidth) {
+    return [parts];
+  }
+  const words: Char[][] = [[]];
+  for (const c of chars) {
+    if (c.ch === " ") {
+      words.push([]);
+    } else {
+      words[words.length - 1].push(c);
+    }
+  }
+  // Try the narrowest even split first, then wider ones, until the message fits in that many lines.
+  const lineCount = Math.ceil(chars.length / maxWidth);
+  for (let width = Math.ceil(chars.length / lineCount); ; width++) {
+    const lines: Char[][] = [];
+    for (const word of words) {
+      const last = lines[lines.length - 1];
+      if (last && last.length + 1 + word.length <= width) {
+        last.push({ ch: " " }, ...word);
+      } else {
+        lines.push([...word]);
+      }
+    }
+    if (lines.length <= lineCount || width >= maxWidth) {
+      return lines.map(toParts);
+    }
+  }
+}
+
+// Joins characters back into parts: runs of plain characters become text, runs with the same look one part.
+function toParts(chars: Char[]): Part[] {
+  const parts: Part[] = [];
+  let run: Char[] = [];
+  const flush = () => {
+    if (run.length > 0) {
+      const text = run.map((c) => c.ch).join("");
+      parts.push(run[0].bold || run[0].style ? { text, bold: run[0].bold, style: run[0].style } : text);
+      run = [];
+    }
+  };
+  for (const c of chars) {
+    if (run.length > 0 && (run[0].bold !== c.bold || run[0].style !== c.style)) {
+      flush();
+    }
+    run.push(c);
+  }
+  flush();
+  return parts;
 }
 
 const INVALID_INPUT = line("warning", "(Invalid input. Please try again.)");
@@ -68,18 +142,18 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
   const leftPadding = Math.floor((innerWidth - title.length) / 2);
   const rightPadding = innerWidth - title.length - leftPadding;
   return [
-    line(undefined, ""),
-    line(undefined, "+" + "-".repeat(innerWidth) + "+"),
-    line(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
-    line(undefined, border),
-    line(undefined, `| ${"Doors: " + numDoors}`.padEnd(21) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
+    fixedLine(undefined, ""),
+    fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
+    fixedLine(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
+    fixedLine(undefined, border),
+    fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(21) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
       + `${"Winning Rate".padStart(12)} |`),
-    line(undefined, border),
+    fixedLine(undefined, border),
     summaryRow("Total", games),
     summaryRow("When you STAYED", games.filter((g) => !g.hasSwitched())),
     summaryRow("When you SWITCHED", games.filter((g) => g.hasSwitched())),
-    line(undefined, border),
-    line(undefined, ""),
+    fixedLine(undefined, border),
+    fixedLine(undefined, ""),
   ];
 }
 
@@ -90,7 +164,7 @@ function summaryRow(label: string, games: MontyHallGame[]): Line {
   const rate = games.length === 0 ? "-" : (100 * wins / games.length).toFixed(2) + "%";
   const won = String(wins).padStart(6);
   const rateText = rate.padStart(12);
-  return line(undefined, `| ${label.padEnd(18)} | ${String(games.length).padStart(6)} | `,
+  return fixedLine(undefined, `| ${label.padEnd(18)} | ${String(games.length).padStart(6)} | `,
     wins > 0 ? highlight(won, "win") : won, " | ", wins > 0 ? highlight(rateText, "win") : rateText, " |");
 }
 
@@ -251,7 +325,7 @@ export default function Terminal() {
     // Clicking anywhere in the conversation puts the cursor back on the input line.
     <div onClick={() => inputRef.current?.focus()}>
       {lines.map((l, i) => (
-        <div key={i} className={l.style ? `line ${l.style}` : "line"}>
+        <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}>
           {l.parts.map((part, j) => (typeof part === "string" ? part : (
             <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
           )))}
@@ -265,6 +339,7 @@ export default function Terminal() {
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={onKeyDown}
           autoFocus
+          maxLength={50} // far more than any answer needs; stops pasted paragraphs
           spellCheck={false}
           autoComplete="off"
           aria-label="Your answer"
