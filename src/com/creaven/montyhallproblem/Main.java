@@ -1,5 +1,6 @@
 package com.creaven.montyhallproblem;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -21,7 +22,7 @@ public class Main {
       An option's value can also follow after a space, for example: --rounds 500
       """.formatted(MontyHallGame.MIN_DOORS, Simulator.MAX_DOORS, Simulator.MAX_ROUNDS);
 
-  public static void main(String[] args) {
+  public static void main(String[] args) throws IOException {
     List<String> arguments = List.of(args);
     if (arguments.contains("-h") || arguments.contains("--help")) {
       System.out.print(USAGE);

@@ -1,5 +1,10 @@
 package com.creaven.montyhallproblem;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
@@ -9,6 +14,12 @@ import java.util.Random;
  * Auto mode: plays Monty Hall games automatically, with no person involved.
  */
 public class Simulator {
+
+  /** What the player does once the host has opened a goat door. Its name is written to the CSV file. */
+  enum Strategy {
+    STAY,   // keep the first door
+    SWITCH  // move to another closed door, picked at random
+  }
 
   /**
    * The highest door count auto mode plays, to keep a run within a safe and reasonable size.
@@ -51,23 +62,42 @@ public class Simulator {
     }
   }
 
-  /** Runs auto mode and writes the results to the CSV file. For now it only shows its settings. */
-  public void run() {
-    System.out.printf("Auto mode: doors %d to %d, %d rounds each for STAY and SWITCH, output %s (not implemented yet)%n",
-        MontyHallGame.MIN_DOORS, maxDoors, rounds, output);
+  /**
+   * Runs auto mode: for every door count, plays {@code rounds} games staying, then {@code rounds} games switching,
+   * and writes one CSV row per game as soon as it is played. Then shows how many games were written, and where.
+   *
+   * @throws IOException if the CSV file cannot be written, or already exists
+   */
+  public void run() throws IOException {
+    long games = 0;
+    // CREATE_NEW: never overwrite a file, in case two runs start in the same second.
+    try (BufferedWriter writer = Files.newBufferedWriter(Path.of(output), StandardOpenOption.CREATE_NEW)) {
+      writer.write("number_of_doors,strategy,round,won");
+      writer.newLine();
+      for (int numDoors = MontyHallGame.MIN_DOORS; numDoors <= maxDoors; numDoors++) {
+        for (Strategy strategy : Strategy.values()) {
+          for (int round = 1; round <= rounds; round++) {
+            boolean won = playOneGame(numDoors, strategy);
+            writer.write(numDoors + "," + strategy + "," + round + "," + won);
+            writer.newLine();
+            games++;
+          }
+        }
+      }
+    }
+    System.out.printf("Wrote %,d games to %s%n", games, output);
   }
 
   /**
-   * Plays one game with the given number of doors and returns true if it wins the car.
-   * The first door is picked at random. If {@code switchDoor} is true, the final door is another closed door
-   * picked at random; otherwise the first door is kept.
+   * Plays one game with the given number of doors and strategy, and returns true if it wins the car.
+   * The first door is picked at random.
    */
-  static boolean playOneGame(int numDoors, boolean switchDoor) {
+  static boolean playOneGame(int numDoors, Strategy strategy) {
     MontyHallGame game = new MontyHallGame(numDoors);
     game.chooseDoor(random.nextInt(numDoors));
     game.revealOneGoatDoor();
     int finalDoor = game.getChosenDoor();
-    if (switchDoor) {
+    if (strategy == Strategy.SWITCH) {
       // Try random doors until one is still closed and not the chosen door: at most a few tries on average.
       do {
         finalDoor = random.nextInt(numDoors);
