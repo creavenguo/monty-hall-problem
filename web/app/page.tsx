@@ -1,8 +1,10 @@
+import { Fragment } from "react";
+import { isBorderLine } from "@/lib/borderLine";
 import Terminal from "./Terminal";
 import ThemeSwitcher from "./ThemeSwitcher";
 
-// The game's page: the theme switcher, then a terminal-style panel with the welcome box, the same as
-// Host.printWelcome(), followed by the conversation between the host and the player.
+// The game's page: the theme switcher, then a terminal-style panel with the welcome box (like Host.printWelcome(),
+// narrowed to 50 characters for phones), followed by the conversation between the host and the player.
 export default function Home() {
   return (
     <div className="page">
@@ -15,12 +17,11 @@ export default function Home() {
   );
 }
 
-function Welcome() {
-  return (
-    <>
-      {`+================================================+
+const TITLE = "THE  MONTY  HALL  GAME";
+
+const WELCOME_BOX = `+================================================+
 |                                                |
-|             `}<span className="title">THE  MONTY  HALL  GAME</span>{`             |
+|             THE  MONTY  HALL  GAME             |
 |                                                |
 +------------------------------------------------+
 |                                                |
@@ -36,8 +37,17 @@ function Welcome() {
 |  If the car is behind your final door,         |
 |  you win it!                                   |
 |                                                |
-+================================================+
-`}
-    </>
-  );
++================================================+`;
+
+// The welcome box, with the title in bold. Border lines are hidden from screen readers (see isBorderLine).
+function Welcome() {
+  return WELCOME_BOX.split("\n").map((text, i) => {
+    if (isBorderLine(text)) {
+      return <span key={i} aria-hidden="true">{text + "\n"}</span>;
+    }
+    const [before, after] = text.split(TITLE);
+    return after === undefined ? <Fragment key={i}>{text + "\n"}</Fragment> : (
+      <Fragment key={i}>{before}<b>{TITLE}</b>{after + "\n"}</Fragment>
+    );
+  });
 }

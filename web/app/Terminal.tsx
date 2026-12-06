@@ -1,9 +1,11 @@
 "use client";
 
-// The conversation between the host and the player, below the welcome box. A web port of Host.java's rounds:
-// the same questions, answers, narration, warnings and result boxes. Keep the two in step.
+// The conversation between the host and the player, below the welcome box. Started as a web port of Host.java's
+// rounds (the same questions, answers, narration, warnings and result boxes); only this web version is maintained
+// now, and it differs in a few places (boxes at most 50 characters wide, the game ends after the summary).
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { isBorderLine } from "@/lib/borderLine";
 import { MontyHallGame } from "@/lib/MontyHallGame";
 
 // ---- Lines of output ----
@@ -11,7 +13,7 @@ import { MontyHallGame } from "@/lib/MontyHallGame";
 // How a whole line looks; the same styles as the constants in Host.java.
 type Style = "narration" | "win" | "lose" | "warning";
 // Part of a line: plain text, or text in bold (Host.bold()) and/or its own colour (Host.highlight()).
-type Part = string | { text: string; bold?: boolean; style?: Style | "title" };
+type Part = string | { text: string; bold?: boolean; style?: Style };
 // A line of output. Box and table lines are "fixed": they never wrap, so they keep their shape.
 type Line = { style?: Style; parts: Part[]; fixed?: boolean };
 
@@ -29,7 +31,7 @@ function bold(text: string): Part {
   return { text, bold: true };
 }
 
-function highlight(text: string, style: Style | "title"): Part {
+function highlight(text: string, style: Style): Part {
   return { text, style };
 }
 
@@ -60,7 +62,7 @@ function box(style: Style | undefined, ...parts: Part[]): Line[] {
 }
 
 // One character of a message, with its look, so a message can be wrapped without losing its bold and colour.
-type Char = { ch: string; bold?: boolean; style?: Style | "title" };
+type Char = { ch: string; bold?: boolean; style?: Style };
 
 // Splits a message into lines of at most maxWidth characters, breaking between words. The lines are kept
 // about the same length (not one long line and one short one). A message that fits stays on one line.
@@ -144,7 +146,7 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
   return [
     fixedLine(undefined, ""),
     fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
-    fixedLine(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
+    fixedLine(undefined, "|" + " ".repeat(leftPadding), bold(title), " ".repeat(rightPadding) + "|"),
     fixedLine(undefined, border),
     fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(20) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
       + `${"Win Rate".padStart(8)} |`),
@@ -170,8 +172,8 @@ function summaryRow(label: string, games: MontyHallGame[]): Line {
 
 // ---- The conversation ----
 
-// The question the player is answering. "restart" is the offer to start a new game, after the summary.
-type Question = "doors" | "door" | "switch" | "again" | "restart";
+// The question the player is answering. "ended": the game is over (after the summary), and nothing is asked.
+type Question = "doors" | "door" | "switch" | "again" | "ended";
 
 const FIRST_LINES = [
   line(undefined, ""),
@@ -194,16 +196,6 @@ export default function Terminal() {
   useEffect(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [lines]);
-
-  // Clears the conversation (the welcome box stays) and asks for the number of doors again.
-  function startNewGame() {
-    numDoors.current = 0;
-    round.current = 0;
-    game.current = null;
-    games.current = [];
-    setLines(FIRST_LINES);
-    setQuestion("doors");
-  }
 
   // Lines that start a new round, ending with the first question of the round.
   function startRound(): Line[] {
@@ -295,8 +287,9 @@ export default function Terminal() {
         return [[noted("(play again)"), ...startRound()], "door"];
       }
       if (text.trim().toLowerCase() === "exit") {
-        const startAgain = line("narration", "(Press ", bold("Enter"), " to start a new game.)");
-        return [[typed, ...summary(games.current, numDoors.current), startAgain], "restart"];
+        // Like the Java version, the game ends here: refreshing the page starts a new one.
+        const startAgain = line("narration", "(", bold("Refresh"), " the page to start a new game.)");
+        return [[typed, ...summary(games.current, numDoors.current), startAgain], "ended"];
       }
       return [[typed, INVALID_INPUT], question];
     }
@@ -309,14 +302,6 @@ export default function Terminal() {
       return;
     }
     setInput("");
-    if (question === "restart") {
-      if (input === "") {
-        startNewGame();
-      } else {
-        setLines([...lines, line(undefined, YOU + input), INVALID_INPUT]);
-      }
-      return;
-    }
     const [newLines, nextQuestion] = answer(input);
     setLines([...lines, ...newLines]);
     setQuestion(nextQuestion);
@@ -325,27 +310,42 @@ export default function Terminal() {
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
     <div onClick={() => inputRef.current?.focus()}>
-      {lines.map((l, i) => (
-        <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}>
-          {l.parts.map((part, j) => (typeof part === "string" ? part : (
-            <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
-          )))}
-        </div>
-      ))}
-      <div className="input-line">
-        {YOU}
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoFocus
-          maxLength={50} // far more than any answer needs; stops pasted paragraphs
-          spellCheck={false}
-          autoComplete="off"
-          aria-label="Your answer"
-        />
+      {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears.
+          Box border lines are hidden from them (see isBorderLine). */}
+      <div aria-live="polite">
+        {lines.map((l, i) => (
+          <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}
+            aria-hidden={l.fixed && isBorderLine(l.parts.map(partText).join("")) ? true : undefined}>
+            {l.parts.map((part, j) => (typeof part === "string" ? part : (
+              <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
+            )))}
+          </div>
+        ))}
       </div>
+      {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
+        <div className="input-line">
+          {YOU}
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoFocus
+            maxLength={50} // far more than any answer needs; stops pasted paragraphs
+            spellCheck={false}
+            autoComplete="off"
+            // Phone keyboards: type answers exactly as entered, like in a terminal (no capital first letter,
+            // no autocorrect), and label the Return key "send", as the answer goes to the host.
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="send"
+            aria-label="Your answer"
+            // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
+            // would report as a hydration mismatch. This ignores attribute differences on this element only.
+            suppressHydrationWarning
+          />
+        </div>
+      )}
     </div>
   );
 }

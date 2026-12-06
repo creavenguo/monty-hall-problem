@@ -9,9 +9,9 @@
   --border: light-dark(#d0d7de, #161b22); /* a light panel needs an edge; in dark, the same as the panel */
   --foreground: light-dark(#1f2328, #e6edf3);
   --muted: light-dark(#59636e, #8b949e);
-  --title: light-dark(#0e7490, #39c5cf); /* bold cyan, like TITLE in Host.java */
-  --win: light-dark(#1a7f37, #3fb950); /* green, like WIN */
-  --lose: light-dark(#9a6700, #f2cc60); /* bright yellow, like LOSE (dark amber on light, to stay readable) */
+  --win: light-dark(#15903d, #3fb950); /* green, like WIN */
+  --lose: light-dark(#b89a00, #f2cc60); /* bright yellow, like LOSE (a darker yellow on light, to stay readable) */
+  --narration: light-dark(#a1a3a5, #93999f); /* dim, like NARRATION: 42% / 60% of the text colour on the panel */
   --warning: light-dark(#cf222e, #ff7b72); /* bright red, like WARNING */
 }
 
@@ -42,7 +42,9 @@ body {
 /* The theme switcher above the panel, then the panel. */
 .page {
   width: 100%;
-  max-width: 64rem;
+  /* 80 characters across, the classic terminal width: 80 characters of the panel's 0.9rem text (each about
+     0.6em wide), plus the panel's padding (1.5rem on each side) and borders. Narrower screens use their full width. */
+  max-width: calc(80 * 0.6 * 0.9rem + 3rem + 2px);
 }
 
 /* Three small text buttons above the panel, at the right. The chosen one is bold, decided by data-theme on <html>
@@ -88,7 +90,8 @@ body {
   font-size: 0.9rem;
   line-height: 1.4;
   white-space: pre; /* keep spaces and line breaks, so the boxes line up */
-  overflow-x: auto; /* if a box is still too wide, scroll sideways instead of breaking it */
+  /* No overflow setting of its own: only the page scrolls, so when zoomed in, the scroll bar is at the bottom
+     of the screen like a terminal window's, not under the input line. */
 }
 
 /* Phones: the panel runs from edge to edge with little space inside, so the text can be 12.5px and the
@@ -108,11 +111,6 @@ body {
   }
 }
 
-.title {
-  color: var(--title);
-  font-weight: bold;
-}
-
 /* One line of output. An empty line still takes up a line, like in a terminal.
    Text lines wrap when the screen is too narrow, like in a terminal; box and table lines ("fixed") never wrap,
    so they keep their shape. */
@@ -126,10 +124,11 @@ body {
   white-space: pre;
 }
 
-/* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as reduced opacity. */
+/* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as a dim colour (narration)
+   or reduced opacity (warning). */
 .narration {
   font-style: italic;
-  opacity: 0.6;
+  color: var(--narration);
 }
 
 .warning {
