@@ -170,8 +170,8 @@ function summaryRow(label: string, games: MontyHallGame[]): Line {
 
 // ---- The conversation ----
 
-// The question the player is answering. "restart" is the offer to start a new game, after the summary.
-type Question = "doors" | "door" | "switch" | "again" | "restart";
+// The question the player is answering. "ended": the game is over (after the summary), and nothing is asked.
+type Question = "doors" | "door" | "switch" | "again" | "ended";
 
 const FIRST_LINES = [
   line(undefined, ""),
@@ -194,16 +194,6 @@ export default function Terminal() {
   useEffect(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [lines]);
-
-  // Clears the conversation (the welcome box stays) and asks for the number of doors again.
-  function startNewGame() {
-    numDoors.current = 0;
-    round.current = 0;
-    game.current = null;
-    games.current = [];
-    setLines(FIRST_LINES);
-    setQuestion("doors");
-  }
 
   // Lines that start a new round, ending with the first question of the round.
   function startRound(): Line[] {
@@ -295,8 +285,9 @@ export default function Terminal() {
         return [[noted("(play again)"), ...startRound()], "door"];
       }
       if (text.trim().toLowerCase() === "exit") {
-        const startAgain = line("narration", "(Press ", bold("Enter"), " to start a new game.)");
-        return [[typed, ...summary(games.current, numDoors.current), startAgain], "restart"];
+        // Like the Java version, the game ends here: refreshing the page starts a new one.
+        const startAgain = line("narration", "(", bold("Refresh"), " the page to start a new game.)");
+        return [[typed, ...summary(games.current, numDoors.current), startAgain], "ended"];
       }
       return [[typed, INVALID_INPUT], question];
     }
@@ -309,14 +300,6 @@ export default function Terminal() {
       return;
     }
     setInput("");
-    if (question === "restart") {
-      if (input === "") {
-        startNewGame();
-      } else {
-        setLines([...lines, line(undefined, YOU + input), INVALID_INPUT]);
-      }
-      return;
-    }
     const [newLines, nextQuestion] = answer(input);
     setLines([...lines, ...newLines]);
     setQuestion(nextQuestion);
@@ -332,23 +315,25 @@ export default function Terminal() {
           )))}
         </div>
       ))}
-      <div className="input-line">
-        {YOU}
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoFocus
-          maxLength={50} // far more than any answer needs; stops pasted paragraphs
-          spellCheck={false}
-          autoComplete="off"
-          aria-label="Your answer"
-          // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
-          // would report as a hydration mismatch. This ignores attribute differences on this element only.
-          suppressHydrationWarning
-        />
-      </div>
+      {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
+        <div className="input-line">
+          {YOU}
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoFocus
+            maxLength={50} // far more than any answer needs; stops pasted paragraphs
+            spellCheck={false}
+            autoComplete="off"
+            aria-label="Your answer"
+            // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
+            // would report as a hydration mismatch. This ignores attribute differences on this element only.
+            suppressHydrationWarning
+          />
+        </div>
+      )}
     </div>
   );
 }

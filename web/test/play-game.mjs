@@ -11,8 +11,7 @@ Needs Google Chrome. Set CHROME to its path if it is not in the usual place on m
 When CI is set (as on GitHub Actions), Chrome runs without its sandbox, which CI machines often block.
 The page is shown at the size of an iPhone 14 (390 x 844), the narrowest screen the layout targets.
 In every session the player stays and switches in turn, round by round, and in round 1 types
-one invalid answer at each question, which must be rejected. Sessions after the first start by pressing
-Enter after the summary, which starts a new game on the same page.
+one invalid answer at each question, which must be rejected. Every session starts on a freshly loaded page.
 
 Checked in every round:
   - the host never opens the player's door or the car door;
@@ -23,7 +22,7 @@ Checked at the end of every session:
   - the summary shows the number of doors, and its numbers match the rounds played;
   - every line of the summary box has the same width;
   - no box line is wider than 50 characters, and nothing scrolls sideways on the phone screen;
-  - an invalid answer after the summary gets the warning, and Enter starts a new game.
+  - after the summary, the game has ended: it says to refresh the page, and the "You:" line is gone.
 Checked once, at the end:
   - the browser console showed no errors or warnings (such as React's hydration warnings).
 
@@ -146,7 +145,7 @@ class Game {
       door: this.transcript.lastIndexOf("Which door"),
       switch: this.transcript.lastIndexOf("stay with door"),
       again: this.transcript.lastIndexOf("play again"),
-      restart: this.transcript.lastIndexOf("start a new game"),
+      ended: this.transcript.lastIndexOf("start a new game"),
     };
     return Object.keys(positions).reduce((a, b) => (positions[b] > positions[a] ? b : a));
   }
@@ -167,7 +166,7 @@ async function playSession(game, doors, rounds) {
   let chosen = null, revealed = null, final = null;
 
   await game.refresh();
-  for (let question = game.currentQuestion(); question !== "restart"; question = game.currentQuestion()) {
+  for (let question = game.currentQuestion(); question !== "ended"; question = game.currentQuestion()) {
     let giveInvalid = !invalidSent.has(question) && roundNo <= 1;
 
     if (question === "doors") {
@@ -229,12 +228,12 @@ async function playSession(game, doors, rounds) {
   await checkFit(game, problems);
   const shown = summaryBox(game.transcript).join("\n");
 
-  // After the summary: an invalid answer is rejected, and Enter starts a new game.
-  await game.send("x");
-  if (!game.afterWarning()) problems.push("an invalid answer after the summary got no warning");
-  await game.send("");
-  if (game.transcript.includes("Thanks for playing!") || game.currentQuestion() !== "doors") {
-    problems.push("Enter after the summary did not start a new game");
+  // After the summary, the game has ended: the last line says to refresh, and there is nothing to type on.
+  if (!game.transcript.endsWith("(Refresh the page to start a new game.)")) {
+    problems.push("the game does not end with '(Refresh the page to start a new game.)'");
+  }
+  if (await game.browser.evaluate(`document.querySelector(".input-line") !== null`)) {
+    problems.push("the \"You:\" line is still shown after the game ended");
   }
   return [problems, shown];
 }
@@ -308,6 +307,17 @@ async function checkFit(game, problems) {
 
 // ---- Main ----
 
+// Opens the page and waits until the player can type.
+async function loadPage(browser, url) {
+  await browser.send("Page.navigate", { url });
+  await browser.send("Runtime.evaluate", {
+    expression: `new Promise((resolve) => { const check = () => document.querySelector(".input-line input")
+      ? resolve() : setTimeout(check, 50); check(); })`,
+    awaitPromise: true,
+  });
+  await sleep(500); // let React finish starting, so typing reaches the input
+}
+
 async function main() {
   const args = process.argv.slice(2);
   let url = "http://localhost:3000/";
@@ -334,16 +344,9 @@ async function main() {
   const browser = await openBrowser();
   let failed = false;
   try {
-    await browser.send("Page.navigate", { url });
-    await browser.send("Runtime.evaluate", {
-      expression: `new Promise((resolve) => { const check = () => document.querySelector(".input-line input")
-        ? resolve() : setTimeout(check, 50); check(); })`,
-      awaitPromise: true,
-    });
-    await sleep(500); // let React finish starting, so typing reaches the input
     const game = new Game(browser);
-
     for (const [doors, rounds] of sessions) {
+      await loadPage(browser, url); // a new game, as when the player refreshes the page
       const [problems, summary] = await playSession(game, doors, rounds);
       console.log(`doors=${doors} rounds=${rounds}: ${problems.length ? "PROBLEMS" : "OK"}`);
       for (const problem of problems) console.log("  - " + problem);
