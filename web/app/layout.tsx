@@ -8,9 +8,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const TITLE = "The Monty Hall Game";
+const DESCRIPTION = "Play the Monty Hall game in a terminal-style page: stay or switch?";
+
 export const metadata: Metadata = {
-  title: "The Monty Hall Game",
-  description: "Play the Monty Hall game in a terminal-style page: stay or switch?",
+  metadataBase: new URL("https://montyhall.creavenguo.com"), // makes the links below full addresses
+  title: TITLE,
+  description: DESCRIPTION,
+  // The title and description shown when the link is shared (iMessage, WhatsApp, Slack, X, ...).
+  openGraph: {
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+    siteName: TITLE,
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+  },
+  // The name under the icon when the page is added to an iPhone home screen.
+  appleWebApp: {
+    title: "Monty Hall",
+  },
 };
 
 // Stops iPhone Safari zooming in when the answer input is tapped (it does so for text under 16px, as on phones).
