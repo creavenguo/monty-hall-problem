@@ -88,7 +88,8 @@ body {
   font-size: 0.9rem;
   line-height: 1.4;
   white-space: pre; /* keep spaces and line breaks, so the boxes line up */
-  overflow-x: auto; /* if a box is still too wide, scroll sideways instead of breaking it */
+  /* No overflow setting of its own: only the page scrolls, so when zoomed in, the scroll bar is at the bottom
+     of the screen like a terminal window's, not under the input line. */
 }
 
 /* Phones: the panel runs from edge to edge with little space inside, so the text can be 12.5px and the
