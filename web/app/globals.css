@@ -20,6 +20,7 @@
   --stay: light-dark(#6a4ce2, #9887ef);
   --switch: var(--win);
   --grid: light-dark(#d0d7de, #30363d); /* chart gridlines and axes: unlike --border, visible on the dark panel */
+  --controls: light-dark(#eaeef2, #21262d); /* the statistics page's round slider panel: set apart from the charts */
 }
 
 :root[data-theme="light"] {
@@ -271,6 +272,11 @@ body {
   display: flex;
   align-items: center;
   gap: 1rem;
+  background: var(--controls); /* gray, so it reads as the control for all the charts below */
+  /* Stays at the top of the window while the charts scroll under it, like a table header. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .round-slider label {
