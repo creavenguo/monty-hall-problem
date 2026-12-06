@@ -38,7 +38,9 @@ Checked on the first load of each language's page:
 Checked once, on a short phone screen (390 x 400, so the page is taller than the screen):
   - the page opens at its top, not scrolled down to the input line.
 Checked once, at desktop size (1440 x 900):
-  - the panel is 80 characters wide: an 80-character line fits on one line, an 81-character one wraps.
+  - the panel is 80 characters wide: an 80-character line fits on one line, an 81-character one wraps;
+  - with a mouse (no touch screen), the drawn cursor is hidden while the input has the real one, and shows after
+    clicking outside the input, even if the conversation was never clicked.
 Checked once, for the languages:
   - "/" opens the page in the browser's language (Chinese -> /zh, English -> /en), unless the language cookie says
     otherwise;
@@ -480,6 +482,20 @@ async function checkDesktop(browser, url) {
     d.textContent = "x".repeat(${n}); document.querySelector(".terminal").appendChild(d);
     const count = Math.round(d.getBoundingClientRect().height / parseFloat(getComputedStyle(d).lineHeight)); d.remove(); return count; })()`);
   const problems = [];
+  // The drawn cursor with a mouse: [when the page opens, after clicking outside the input].
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await loadPage(browser, url);
+  await sleep(50);
+  const caretShown = () => browser.evaluate(
+    `(() => { const c = document.querySelector(".fake-caret"); return c !== null && getComputedStyle(c).display !== "none"; })()`);
+  const caret = [await caretShown()];
+  await browser.evaluate(`document.querySelector(".input-line input").blur()`);
+  await sleep(50);
+  caret.push(await caretShown());
+  if (String(caret) !== "false,true") {
+    problems.push(`with a mouse, the drawn cursor shows (when the page opens, after clicking outside): ${caret}, expected false,true`);
+  }
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   if (await lineCount(80) !== 1) problems.push("at desktop size, an 80-character line does not fit on one line");
   if (await lineCount(81) !== 2) problems.push("at desktop size, an 81-character line does not wrap: the panel is wider than 80");
   await browser.send("Emulation.setDeviceMetricsOverride", PHONE);

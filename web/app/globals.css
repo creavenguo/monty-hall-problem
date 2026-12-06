@@ -187,12 +187,12 @@ body {
 }
 
 /* A blinking cursor drawn wherever the real one is not shown (Terminal.tsx decides when), as a terminal always
-   shows its cursor. About as thick as the real one on phones, which it takes turns with. */
+   shows its cursor. As thick as the real one it takes turns with: 1px on computers, 2px on phones (below). */
 .fake-caret {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 2px;
+  width: 1px;
   height: 1.2em;
   transform: translateY(-50%);
   background: var(--foreground);
@@ -206,6 +206,10 @@ body {
 }
 
 @media (pointer: coarse) {
+  .fake-caret {
+    width: 2px; /* iOS draws its cursor about 2px thick */
+  }
+
   .fake-caret.until-tap {
     display: block;
   }

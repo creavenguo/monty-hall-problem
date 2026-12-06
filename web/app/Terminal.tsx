@@ -242,8 +242,8 @@ export default function Terminal({ texts }: { texts: Texts }) {
   const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
   const answered = useRef(false); // true once the player has answered: from then on, the page follows the lines
-  // For the drawn cursor (see below): whether the player has tapped or clicked the conversation yet, and whether
-  // the input has the cursor.
+  // For the drawn cursor (see caretClass): whether the player has tapped or clicked the conversation yet, and
+  // whether the input has the cursor.
   const [tapped, setTapped] = useState(false);
   const [focused, setFocused] = useState(false);
   const invalidInput = line("warning", texts.invalidInput);
@@ -374,10 +374,10 @@ export default function Terminal({ texts }: { texts: Texts }) {
   }
 
   // A blinking cursor drawn on the input line wherever the real one is not shown, as a terminal always shows its
-  // cursor (see .fake-caret in globals.css). Before the first tap: only on touch screens ("until-tap"), which show
-  // no real cursor until then, although the input has it; computers do show it. After that: whenever the input does
-  // not have the cursor (the player tapped or clicked outside it). Never once something is typed.
-  const caretClass = input !== "" ? null : !tapped ? "fake-caret until-tap" : !focused ? "fake-caret" : null;
+  // cursor (see .fake-caret in globals.css): whenever the input does not have the cursor (e.g. the player tapped or
+  // clicked outside it), and, before the first tap, on touch screens even though it has ("until-tap"): they show no
+  // real cursor until a tap opens the keyboard, while computers do. Never once something is typed.
+  const caretClass = input !== "" ? null : !focused ? "fake-caret" : !tapped ? "fake-caret until-tap" : null;
 
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
