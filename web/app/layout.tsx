@@ -46,7 +46,11 @@ const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");`
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: the theme script may add data-theme to <html> before React starts, as intended.
-    <html lang="en" className={geistMono.variable} suppressHydrationWarning>
+    // The text-size-adjust style stops iPhone browsers enlarging the text in landscape (the page sets its own sizes).
+    // It is set here, not in globals.css, because the CSS build step turns -webkit-text-size-adjust into the
+    // Firefox prefix, which iPhone browsers ignore.
+    <html lang="en" className={geistMono.variable} suppressHydrationWarning
+      style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
