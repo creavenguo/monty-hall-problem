@@ -179,6 +179,51 @@ body {
   display: flex;
 }
 
+/* The answer: the input, with a drawn cursor at its start (Terminal.tsx). */
+.answer {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+/* A blinking cursor drawn wherever the real one is not shown (Terminal.tsx decides when), as a terminal always
+   shows its cursor. About as thick as the real one on phones, which it takes turns with. */
+.fake-caret {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 1.2em;
+  transform: translateY(-50%);
+  background: var(--foreground);
+  pointer-events: none;
+  animation: caret-blink 1s steps(1) infinite; /* 0.5s on, 0.5s off: the browsers' own cursor blink */
+}
+
+/* Before the first tap: only on touch screens. Computers already show the real cursor then. */
+.fake-caret.until-tap {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .fake-caret.until-tap {
+    display: block;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* No blinking for people who asked their device for less motion: the cursor stays on. */
+@media (prefers-reduced-motion: reduce) {
+  .fake-caret {
+    animation: none;
+  }
+}
+
 .input-line input {
   flex: 1;
   border: none;

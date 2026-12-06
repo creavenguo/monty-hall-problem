@@ -241,12 +241,27 @@ export default function Terminal({ texts }: { texts: Texts }) {
   const game = useRef<MontyHallGame | null>(null); // the game being played in the current round
   const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
+  const answered = useRef(false); // true once the player has answered: from then on, the page follows the lines
+  // For the drawn cursor (see below): whether the player has tapped or clicked the conversation yet, and whether
+  // the input has the cursor.
+  const [tapped, setTapped] = useState(false);
+  const [focused, setFocused] = useState(false);
   const invalidInput = line("warning", texts.invalidInput);
 
-  // Keep the latest lines in view as the conversation grows: scroll the page to its very bottom, so the input
-  // line and the space below the panel are visible, like a terminal that always shows its last line.
+  // Ready to type on: the cursor on the input line, without scrolling, so the page still opens at its top (with the
+  // welcome box). Phones show no cursor until the player taps (only a tap opens the keyboard); the drawn cursor
+  // shows meanwhile (see caretClass).
   useEffect(() => {
-    window.scrollTo({ top: document.documentElement.scrollHeight });
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Keep the latest lines in view as the conversation grows: after each answer, scroll the page to its very
+  // bottom, so the input line and the space below the panel are visible, like a terminal that always shows its
+  // last line. Not when the page opens: it starts at the top.
+  useEffect(() => {
+    if (answered.current) {
+      window.scrollTo({ top: document.documentElement.scrollHeight });
+    }
   }, [lines]);
 
   // Lines that start a new round, ending with the first question of the round.
@@ -352,14 +367,24 @@ export default function Terminal({ texts }: { texts: Texts }) {
       return;
     }
     setInput("");
+    answered.current = true;
     const [newLines, nextQuestion] = answer(input);
     setLines([...lines, ...newLines]);
     setQuestion(nextQuestion);
   }
 
+  // A blinking cursor drawn on the input line wherever the real one is not shown, as a terminal always shows its
+  // cursor (see .fake-caret in globals.css). Before the first tap: only on touch screens ("until-tap"), which show
+  // no real cursor until then, although the input has it; computers do show it. After that: whenever the input does
+  // not have the cursor (the player tapped or clicked outside it). Never once something is typed.
+  const caretClass = input !== "" ? null : !tapped ? "fake-caret until-tap" : !focused ? "fake-caret" : null;
+
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
-    <div onClick={() => inputRef.current?.focus()}>
+    <div onClick={() => {
+      setTapped(true);
+      inputRef.current?.focus();
+    }}>
       {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears.
           Box border lines are hidden from them (see isBorderLine). */}
       <div aria-live="polite">
@@ -380,25 +405,29 @@ export default function Terminal({ texts }: { texts: Texts }) {
       {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
         <div className="input-line">
           {wideRuns(texts.you)}
-          <input
-            ref={inputRef}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={onKeyDown}
-            autoFocus
-            maxLength={50} // far more than any answer needs; stops pasted paragraphs
-            spellCheck={false}
-            autoComplete="off"
-            // Phone keyboards: type answers exactly as entered, like in a terminal (no capital first letter,
-            // no autocorrect), and label the Return key "send", as the answer goes to the host.
-            autoCapitalize="none"
-            autoCorrect="off"
-            enterKeyHint="send"
-            aria-label={texts.answerLabel}
-            // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
-            // would report as a hydration mismatch. This ignores attribute differences on this element only.
-            suppressHydrationWarning
-          />
+          <span className="answer">
+            {caretClass && <span className={caretClass} aria-hidden="true" />}
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={onKeyDown}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              maxLength={50} // far more than any answer needs; stops pasted paragraphs
+              spellCheck={false}
+              autoComplete="off"
+              // Phone keyboards: type answers exactly as entered, like in a terminal (no capital first letter,
+              // no autocorrect), and label the Return key "send", as the answer goes to the host.
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="send"
+              aria-label={texts.answerLabel}
+              // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
+              // would report as a hydration mismatch. This ignores attribute differences on this element only.
+              suppressHydrationWarning
+            />
+          </span>
         </div>
       )}
     </div>

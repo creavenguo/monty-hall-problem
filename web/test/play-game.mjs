@@ -29,10 +29,14 @@ Checked on the first load of each language's page:
   - the welcome box is at most 50 columns wide (a Chinese character takes 2), all its lines equally wide;
   - <html lang>, the link-preview language (og:locale), and the language's own share image;
   - the panel never scrolls sideways by itself;
+  - a cursor is drawn on the input line wherever the real one is not shown: on a touch screen before the first tap,
+    not while typing after a tap, and again after tapping outside the input (as a terminal always shows its cursor);
   - the answer field types answers as entered on phones (no capitals, no autocorrect) and shows "send";
   - screen readers: new lines are read out (aria-live), box border lines are hidden from them, text lines are not;
   - the page stops iPhones enlarging the text in landscape (-webkit-text-size-adjust on <html>);
   - the tab icon, the iPhone home-screen icon and the share image are linked, and each loads as the right type.
+Checked once, on a short phone screen (390 x 400, so the page is taller than the screen):
+  - the page opens at its top, not scrolled down to the input line.
 Checked once, at desktop size (1440 x 900):
   - the panel is 80 characters wide: an 80-character line fits on one line, an 81-character one wraps.
 Checked once, for the languages:
@@ -419,12 +423,25 @@ async function checkPage(browser, url, texts) {
   if (hiddenBorders.length < borders.length) {
     problems.push(`only ${hiddenBorders.length} of the welcome box's ${borders.length} border lines are hidden from screen readers`);
   }
-  if (page.hidden.some((text) => !isBorderText(text))) problems.push("a line with text is hidden from screen readers");
+  // (Hidden elements without text, such as the drawn cursor, are fine.)
+  if (page.hidden.some((text) => text !== "" && !isBorderText(text))) problems.push("a line with text is hidden from screen readers");
   if (!page.htmlStyle.includes("-webkit-text-size-adjust:100%")) {
     problems.push("<html> has no -webkit-text-size-adjust:100%, so iPhones enlarge the text in landscape");
   }
   if (page.twitterCard !== "summary_large_image") problems.push(`twitter:card is ${page.twitterCard}, expected summary_large_image`);
-  if (page.htmlLang !== texts.htmlLang) problems.push(`<html lang> is ${page.htmlLang}, expected ${texts.htmlLang}`);
+  // The drawn cursor (this browser is a touch screen, see main): [before a tap, after a tap, after tapping outside].
+  const caretShown = () => browser.evaluate(
+    `(() => { const c = document.querySelector(".fake-caret"); return c !== null && getComputedStyle(c).display !== "none"; })()`);
+  const caret = [await caretShown()];
+  await browser.evaluate(`document.querySelector(".terminal .line").click()`); // a tap on the conversation
+  await sleep(50);
+  caret.push(await caretShown());
+  await browser.evaluate(`document.querySelector(".input-line input").blur()`); // a tap outside the input
+  await sleep(50);
+  caret.push(await caretShown());
+  if (String(caret) !== "true,false,true") {
+    problems.push(`the drawn cursor shows (before a tap, after a tap, after tapping outside): ${caret}, expected true,false,true`);
+  }  if (page.htmlLang !== texts.htmlLang) problems.push(`<html lang> is ${page.htmlLang}, expected ${texts.htmlLang}`);
   if (page.ogLocale !== texts.ogLocale) problems.push(`og:locale is ${page.ogLocale}, expected ${texts.ogLocale}`);
   if (page.ogImage && new URL(page.ogImage).pathname !== texts.shareImage) {
     problems.push(`the share image is ${page.ogImage}, expected ${texts.shareImage}`);
@@ -443,6 +460,16 @@ async function checkPage(browser, url, texts) {
     if (!response.ok || !served.startsWith(type)) problems.push(`the ${name} (${link}) is ${response.status} ${served}, expected ${type}`);
   }
   return problems;
+}
+
+// Checks that the page opens at its top on a screen shorter than the page. Returns the problems found.
+async function checkOpensAtTop(browser, url) {
+  await browser.send("Emulation.setDeviceMetricsOverride", { ...PHONE, height: 400 });
+  await loadPage(browser, url);
+  await sleep(200); // time for anything that runs once the page has started (it would scroll now)
+  const scrollY = await browser.evaluate("window.scrollY");
+  await browser.send("Emulation.setDeviceMetricsOverride", PHONE);
+  return scrollY === 0 ? [] : [`the page opens scrolled down by ${scrollY}px, not at its top`];
 }
 
 // Checks the panel at desktop size: 80 characters fit on one line, 81 wrap. Returns the problems found.
@@ -562,6 +589,10 @@ async function main() {
   }
 
   const browser = await openBrowser();
+  // A touch screen, like the phones the page is shown at: the page draws its cursor differently on them.
+  await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  // A focused window, like the tab a person is looking at (headless Chrome has none, so focus events would not fire).
+  await browser.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   let failed = false;
   // Plays sessions on the page at pageUrl, in the language of texts.
   const play = async (pageUrl, texts, list, label = "") => {
@@ -579,6 +610,7 @@ async function main() {
     // English, reached from the address given ("/" sends this browser, which asks for English, to /en).
     await loadPage(browser, url);
     failed = report("Page (phone size)", await checkPage(browser, url, TEXTS.en)) || failed;
+    failed = report("Short phone screen", await checkOpensAtTop(browser, url)) || failed;
     failed = report("Desktop size", await checkDesktop(browser, url)) || failed;
     await play(url, TEXTS.en, sessions);
 
