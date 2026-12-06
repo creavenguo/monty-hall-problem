@@ -43,7 +43,7 @@ public class Simulator {
    * Creates a simulator that plays every door count from {@link MontyHallGame#MIN_DOORS} to {@code maxDoors},
    * {@code rounds} rounds each for STAY and SWITCH. Either can be null to use its maximum.
    * The results go to a new CSV file in the current folder, named with the date and time the simulator is
-   * created, for example monty-hall-statistics-20261206-153012.csv.
+   * created, for example monty-hall-results-20261206-153012.csv.
    *
    * @throws IllegalArgumentException if {@code maxDoors} is not from {@link MontyHallGame#MIN_DOORS} to
    *     {@link #MAX_DOORS}, or {@code rounds} is not from 1 to {@link #MAX_ROUNDS}
@@ -51,7 +51,7 @@ public class Simulator {
   public Simulator(Integer maxDoors, Integer rounds) {
     this.maxDoors = Objects.requireNonNullElse(maxDoors, MAX_DOORS);
     this.rounds = Objects.requireNonNullElse(rounds, MAX_ROUNDS);
-    this.output = "monty-hall-statistics-" + LocalDateTime.now().format(FILE_TIME) + ".csv";
+    this.output = "monty-hall-results-" + LocalDateTime.now().format(FILE_TIME) + ".csv";
     if (this.maxDoors < MontyHallGame.MIN_DOORS || this.maxDoors > MAX_DOORS) {
       throw new IllegalArgumentException(String.format("max doors must be from %d to %d, but was %d",
           MontyHallGame.MIN_DOORS, MAX_DOORS, this.maxDoors));
@@ -64,7 +64,8 @@ public class Simulator {
 
   /**
    * Runs auto mode: for every door count, plays {@code rounds} games staying, then {@code rounds} games switching,
-   * and writes one CSV row per game as soon as it is played. Then shows how many games were written, and where.
+   * and writes one CSV row per game as soon as it is played. Each row also has the wins so far in that door count
+   * and strategy, so the winning rate so far is wins_so_far / round. Then shows how many games were written, and where.
    *
    * @throws IOException if the CSV file cannot be written, or already exists
    */
@@ -72,13 +73,17 @@ public class Simulator {
     long games = 0;
     // CREATE_NEW: never overwrite a file, in case two runs start in the same second.
     try (BufferedWriter writer = Files.newBufferedWriter(Path.of(output), StandardOpenOption.CREATE_NEW)) {
-      writer.write("number_of_doors,strategy,round,won");
+      writer.write("number_of_doors,strategy,round,won,wins_so_far");
       writer.newLine();
       for (int numDoors = MontyHallGame.MIN_DOORS; numDoors <= maxDoors; numDoors++) {
         for (Strategy strategy : Strategy.values()) {
+          int winsSoFar = 0; // wins in this door count and strategy, up to and including the current round
           for (int round = 1; round <= rounds; round++) {
             boolean won = playOneGame(numDoors, strategy);
-            writer.write(numDoors + "," + strategy + "," + round + "," + won);
+            if (won) {
+              winsSoFar++;
+            }
+            writer.write(numDoors + "," + strategy + "," + round + "," + won + "," + winsSoFar);
             writer.newLine();
             games++;
           }
