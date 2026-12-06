@@ -47,11 +47,13 @@ body {
   max-width: calc(80 * 0.6 * 0.9rem + 3rem + 2px);
 }
 
-/* Three small text buttons above the panel, at the right. The chosen one is bold, decided by data-theme on <html>
-   (no attribute = System), so it is right from the first paint. */
-.theme-switcher {
+/* The settings above the panel, at the right, in small text: three theme buttons, a separator, then the
+   language links (Light Dark System | EN 中文). Every label sits on the same baseline, like text on one line:
+   otherwise each label is placed by its own font's height, and Chinese (in a taller fallback font) sits lower. */
+.settings {
   display: flex;
   justify-content: flex-end;
+  align-items: baseline;
   gap: 0.25rem;
   margin-bottom: 0.5rem;
   padding-right: 0.25rem;
@@ -60,22 +62,35 @@ body {
   color: var(--muted);
 }
 
-.theme-switcher button {
+.theme-switcher,
+.language-switcher {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.theme-switcher button,
+.language-switcher a {
   border: none;
   background: none;
   color: inherit;
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
   padding: 0.125rem 0.25rem;
 }
 
-.theme-switcher button:hover {
+.theme-switcher button:hover,
+.language-switcher a:hover {
   color: var(--foreground);
 }
 
+/* The chosen theme is bold, decided by data-theme on <html> (no attribute = System), so it is right from the
+   first paint. The current language is bold too. */
 :root:not([data-theme]) .theme-switcher .system,
 :root[data-theme="light"] .theme-switcher .light,
-:root[data-theme="dark"] .theme-switcher .dark {
+:root[data-theme="dark"] .theme-switcher .dark,
+.language-switcher .current {
   color: var(--foreground);
   font-weight: bold;
 }
@@ -124,6 +139,20 @@ body {
   white-space: pre;
 }
 
+/* A wide character (e.g. Chinese) in a slot exactly two columns wide (2ch: two of the monospace font's characters),
+   centred. The browser's Chinese font draws it a little narrower; the slot keeps boxes and tables lined up. */
+.wide {
+  display: inline-block;
+  width: 2ch;
+  text-align: center;
+}
+
+/* Wide characters (e.g. Chinese) in other lines: their natural width plus a little space, as Chinese at the
+   terminal's small size looks crammed otherwise. */
+.wide-run {
+  letter-spacing: 0.05rem;
+}
+
 /* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as a dim colour (narration)
    or reduced opacity (warning). */
 .narration {
@@ -148,6 +177,56 @@ body {
 /* The "You:" line the player types on: the input looks like the rest of the terminal text. */
 .input-line {
   display: flex;
+}
+
+/* The answer: the input, with a drawn cursor at its start (Terminal.tsx). */
+.answer {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+/* A blinking cursor drawn wherever the real one is not shown (Terminal.tsx decides when), as a terminal always
+   shows its cursor. As thick as the real one it takes turns with: 1px on computers, 2px on phones (below). */
+.fake-caret {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 1.2em;
+  transform: translateY(-50%);
+  background: var(--foreground);
+  pointer-events: none;
+  animation: caret-blink 1s steps(1) infinite; /* 0.5s on, 0.5s off: the browsers' own cursor blink */
+}
+
+/* While the input has the cursor: only on touch screens, whose keyboard is not open (Terminal.tsx). Computers
+   already show the real cursor then. */
+.fake-caret.touch-only {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .fake-caret {
+    width: 2px; /* iOS draws its cursor about 2px thick */
+  }
+
+  .fake-caret.touch-only {
+    display: block;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* No blinking for people who asked their device for less motion: the cursor stays on. */
+@media (prefers-reduced-motion: reduce) {
+  .fake-caret {
+    animation: none;
+  }
 }
 
 .input-line input {

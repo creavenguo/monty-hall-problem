@@ -1,16 +1,15 @@
 "use client";
 
 // Three small text buttons to choose the page's appearance: Light, Dark or System (follow the device setting).
-// The choice is saved in the browser, and the script in layout.tsx applies it before the page is painted.
+// The choice is saved in the browser, and the script in [lang]/layout.tsx applies it before the page is painted.
 // Which button looks chosen is decided by CSS (see .theme-switcher in globals.css), not by React state.
 
 type Theme = "light" | "dark" | "system";
 
-const THEMES: { theme: Theme; label: string }[] = [
-  { theme: "light", label: "Light" },
-  { theme: "dark", label: "Dark" },
-  { theme: "system", label: "System" },
-];
+const THEMES: Theme[] = ["light", "dark", "system"];
+
+// The buttons' texts in the page's language, and the name of the group (for screen readers).
+type Labels = Record<Theme, string> & { label: string };
 
 function chooseTheme(theme: Theme) {
   if (theme === "system") {
@@ -29,12 +28,12 @@ function chooseTheme(theme: Theme) {
   }
 }
 
-export default function ThemeSwitcher() {
+export default function ThemeSwitcher({ labels }: { labels: Labels }) {
   return (
-    <nav className="theme-switcher" aria-label="Appearance">
-      {THEMES.map(({ theme, label }) => (
+    <nav className="theme-switcher" aria-label={labels.label}>
+      {THEMES.map((theme) => (
         <button key={theme} type="button" className={theme} onClick={() => chooseTheme(theme)}>
-          {label}
+          {labels[theme]}
         </button>
       ))}
     </nav>

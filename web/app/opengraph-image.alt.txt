@@ -1,1 +1,0 @@
-The Monty Hall Game: three doors, and the host asking "Stay or switch?"
