@@ -74,8 +74,9 @@ function box(style: Style | undefined, ...parts: Part[]): Line[] {
 type Char = { ch: string; bold?: boolean; style?: Style };
 
 // Punctuation that never starts a line (it stays after the character before it), and punctuation that never
-// ends one (it stays with the character after it), as in Chinese typesetting.
-const NO_LINE_START = new Set([..."，。！？；：、）」』》”’.,!?;:)"]);
+// ends one (it stays with the character after it), as in Chinese typesetting. 了 (a particle that ends a verb,
+// as in 得到了) never starts a line either.
+const NO_LINE_START = new Set([..."，。！？；：、）」』》”’.,!?;:)了"]);
 const NO_LINE_END = new Set([..."（「『《“‘("]);
 
 // A piece of a message that is never split across lines: a word. Text such as Chinese has no spaces between words;
