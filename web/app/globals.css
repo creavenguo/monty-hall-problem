@@ -124,6 +124,14 @@ body {
   white-space: pre;
 }
 
+/* A wide character (e.g. Chinese) in a slot exactly two columns wide (2ch: two of the monospace font's characters),
+   centred. The browser's Chinese font draws it a little narrower; the slot keeps boxes and tables lined up. */
+.wide {
+  display: inline-block;
+  width: 2ch;
+  text-align: center;
+}
+
 /* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as a dim colour (narration)
    or reduced opacity (warning). */
 .narration {

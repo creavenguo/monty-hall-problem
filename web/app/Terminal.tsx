@@ -4,9 +4,11 @@
 // rounds (the same questions, answers, narration, warnings and result boxes); only this web version is maintained
 // now, and it differs in a few places (boxes at most 50 characters wide, the game ends after the summary).
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { isBorderLine } from "@/lib/borderLine";
 import { MontyHallGame } from "@/lib/MontyHallGame";
+import { isWide, padEndColumns, padStartColumns, textWidth } from "@/lib/textWidth";
+import { wideSlots } from "./wideSlots";
 
 // ---- Lines of output ----
 
@@ -44,14 +46,15 @@ function boldDoor(door: number): Part {
   return bold(String(door + 1));
 }
 
-// The widest message a box holds on one line: "|  " + 44 + "  |" is as wide as the welcome box (50),
-// so boxes fit on a phone screen. Longer messages wrap onto more lines inside the box.
+// The widest message a box holds on one line, in columns (a wide character such as Chinese takes two):
+// "|  " + 44 + "  |" is as wide as the welcome box (50), so boxes fit on a phone screen. Longer messages wrap
+// onto more lines inside the box.
 const BOX_TEXT_WIDTH = 44;
 
 // The message inside a box, with the message and the border in the given style.
 function box(style: Style | undefined, ...parts: Part[]): Line[] {
   const rows = wrapParts(parts, BOX_TEXT_WIDTH);
-  const lengths = rows.map((row) => row.map(partText).join("").length);
+  const lengths = rows.map((row) => textWidth(row.map(partText).join("")));
   const width = Math.max(...lengths);
   const border = "+" + "-".repeat(width + 4) + "+";
   return [
@@ -64,37 +67,82 @@ function box(style: Style | undefined, ...parts: Part[]): Line[] {
 // One character of a message, with its look, so a message can be wrapped without losing its bold and colour.
 type Char = { ch: string; bold?: boolean; style?: Style };
 
-// Splits a message into lines of at most maxWidth characters, breaking between words. The lines are kept
-// about the same length (not one long line and one short one). A message that fits stays on one line.
+// Punctuation that never starts a line (it stays after the character before it), and punctuation that never
+// ends one (it stays with the character after it), as in Chinese typesetting.
+const NO_LINE_START = new Set([..."，。！？；：、）」』》”’.,!?;:)"]);
+const NO_LINE_END = new Set([..."（「『《“‘("]);
+
+// A piece of a message that is never split across lines: a word. Text such as Chinese has no spaces between words;
+// the browser's word segmenter (Intl.Segmenter) finds them, so a word like 汽车 is not split across two lines.
+// spaceBefore: a space separates the piece from the one before.
+type Piece = { chars: Char[]; spaceBefore: boolean };
+
+// For each character, the number of the word it belongs to, as the browser's word segmenter sees the text.
+function wordNumbers(chars: Char[]): number[] {
+  const numbers: number[] = [];
+  const segments = new Intl.Segmenter("zh", { granularity: "word" }).segment(chars.map((c) => c.ch).join(""));
+  let word = 0;
+  for (const { segment } of segments) {
+    numbers.push(...Array<number>([...segment].length).fill(word)); // one number per character of the word
+    word++;
+  }
+  return numbers;
+}
+
+function splitPieces(chars: Char[]): Piece[] {
+  const words = wordNumbers(chars);
+  const pieces: Piece[] = [];
+  let space = false;
+  chars.forEach((c, i) => {
+    if (c.ch === " ") {
+      space = true;
+      return;
+    }
+    const last = pieces[pieces.length - 1];
+    const lastChar = last?.chars[last.chars.length - 1].ch;
+    const joins = last !== undefined && !space && (
+      (!isWide(c.ch) && !isWide(lastChar)) // letters and digits of the same word
+      || (isWide(c.ch) && isWide(lastChar) && words[i] === words[i - 1]) // characters of the same Chinese word
+      || NO_LINE_START.has(c.ch)
+      || NO_LINE_END.has(lastChar));
+    if (joins) {
+      last.chars.push(c);
+    } else {
+      pieces.push({ chars: [c], spaceBefore: space && pieces.length > 0 });
+    }
+    space = false;
+  });
+  return pieces;
+}
+
+// Splits a message into lines of at most maxWidth columns, breaking between words (and between wide characters).
+// The lines are kept about the same length (not one long line and one short one). A message that fits stays on
+// one line.
 function wrapParts(parts: Part[], maxWidth: number): Part[][] {
   const chars: Char[] = parts.flatMap((part) => typeof part === "string"
     ? [...part].map((ch) => ({ ch }))
     : [...part.text].map((ch) => ({ ch, bold: part.bold, style: part.style })));
-  if (chars.length <= maxWidth) {
+  const total = textWidth(chars.map((c) => c.ch).join(""));
+  if (total <= maxWidth) {
     return [parts];
   }
-  const words: Char[][] = [[]];
-  for (const c of chars) {
-    if (c.ch === " ") {
-      words.push([]);
-    } else {
-      words[words.length - 1].push(c);
-    }
-  }
+  const pieces = splitPieces(chars).map((piece) => ({ ...piece, width: textWidth(piece.chars.map((c) => c.ch).join("")) }));
   // Try the narrowest even split first, then wider ones, until the message fits in that many lines.
-  const lineCount = Math.ceil(chars.length / maxWidth);
-  for (let width = Math.ceil(chars.length / lineCount); ; width++) {
-    const lines: Char[][] = [];
-    for (const word of words) {
+  const lineCount = Math.ceil(total / maxWidth);
+  for (let width = Math.ceil(total / lineCount); ; width++) {
+    const lines: { chars: Char[]; width: number }[] = [];
+    for (const piece of pieces) {
       const last = lines[lines.length - 1];
-      if (last && last.length + 1 + word.length <= width) {
-        last.push({ ch: " " }, ...word);
+      const gap = piece.spaceBefore ? 1 : 0;
+      if (last && last.width + gap + piece.width <= width) {
+        last.chars.push(...(gap ? [{ ch: " " }] : []), ...piece.chars);
+        last.width += gap + piece.width;
       } else {
-        lines.push([...word]);
+        lines.push({ chars: [...piece.chars], width: piece.width });
       }
     }
     if (lines.length <= lineCount || width >= maxWidth) {
-      return lines.map(toParts);
+      return lines.map((l) => toParts(l.chars));
     }
   }
 }
@@ -141,15 +189,15 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
   const border = "+" + "-".repeat(19) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(10) + "+";
   const innerWidth = border.length - 2;
   const title = "Thanks for playing!";
-  const leftPadding = Math.floor((innerWidth - title.length) / 2);
-  const rightPadding = innerWidth - title.length - leftPadding;
+  const leftPadding = Math.floor((innerWidth - textWidth(title)) / 2);
+  const rightPadding = innerWidth - textWidth(title) - leftPadding;
   return [
     fixedLine(undefined, ""),
     fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
     fixedLine(undefined, "|" + " ".repeat(leftPadding), bold(title), " ".repeat(rightPadding) + "|"),
     fixedLine(undefined, border),
-    fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(20) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
-      + `${"Win Rate".padStart(8)} |`),
+    fixedLine(undefined, `| ${padEndColumns("Doors: " + numDoors, 17)} | ${padStartColumns("Played", 6)} | `
+      + `${padStartColumns("Won", 6)} | ${padStartColumns("Win Rate", 8)} |`),
     fixedLine(undefined, border),
     summaryRow("Total", games),
     summaryRow("When you STAYED", games.filter((g) => !g.hasSwitched())),
@@ -166,7 +214,7 @@ function summaryRow(label: string, games: MontyHallGame[]): Line {
   const rate = games.length === 0 ? "-" : (100 * wins / games.length).toFixed(2) + "%";
   const won = String(wins).padStart(6);
   const rateText = rate.padStart(8);
-  return fixedLine(undefined, `| ${label.padEnd(17)} | ${String(games.length).padStart(6)} | `,
+  return fixedLine(undefined, `| ${padEndColumns(label, 17)} | ${String(games.length).padStart(6)} | `,
     wins > 0 ? highlight(won, "win") : won, " | ", wins > 0 ? highlight(rateText, "win") : rateText, " |");
 }
 
@@ -316,8 +364,8 @@ export default function Terminal() {
         {lines.map((l, i) => (
           <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}
             aria-hidden={l.fixed && isBorderLine(l.parts.map(partText).join("")) ? true : undefined}>
-            {l.parts.map((part, j) => (typeof part === "string" ? part : (
-              <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
+            {l.parts.map((part, j) => (typeof part === "string" ? <Fragment key={j}>{wideSlots(part)}</Fragment> : (
+              <span key={j} className={part.style}>{part.bold ? <b>{wideSlots(part.text)}</b> : wideSlots(part.text)}</span>
             )))}
           </div>
         ))}

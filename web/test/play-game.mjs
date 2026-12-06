@@ -317,15 +317,15 @@ function checkSummary(transcript, doors, rounds, wins, stays, switches, problems
     problems.push("the STAYED and SWITCHED wins do not add up to the Total");
   }
 
-  const widths = new Set(summaryBox(transcript).map((l) => l.length));
+  const widths = new Set(summaryBox(transcript).map(textWidth));
   if (widths.size > 1) problems.push(`the summary box lines have different widths: ${[...widths].sort()}`);
 }
 
 // Checks that the boxes fit on the phone screen: none wider than 50 characters, and no sideways scrolling.
 async function checkFit(game, problems) {
-  const widest = await game.browser.evaluate(
-    `Math.max(...[...document.querySelectorAll(".terminal .line.fixed")].map((l) => l.textContent.length))`);
-  if (widest > MAX_BOX_WIDTH) problems.push(`a box line is ${widest} characters wide, more than ${MAX_BOX_WIDTH}`);
+  const widest = Math.max(...(await game.browser.evaluate(
+    `[...document.querySelectorAll(".terminal .line.fixed")].map((l) => l.textContent)`)).map(textWidth));
+  if (widest > MAX_BOX_WIDTH) problems.push(`a box line is ${widest} columns wide, more than ${MAX_BOX_WIDTH}`);
   const overflow = await game.browser.evaluate(
     `(() => { const t = document.querySelector(".terminal"); return t.scrollWidth - t.clientWidth; })()`);
   if (overflow > 0) problems.push(`the terminal scrolls sideways by ${overflow}px on a ${PHONE.width}px screen`);
@@ -352,7 +352,6 @@ async function checkPage(browser, url) {
     const meta = (name) => document.querySelector(\`meta[name="\${name}"], meta[property="\${name}"]\`)?.content ?? null;
     const link = (rel) => document.querySelector(\`link[rel="\${rel}"]\`)?.href ?? null;
     return {
-      welcomeWidth: Math.max(...welcome.filter((l) => /^[+|]/.test(l)).map((l) => l.length)),
       welcomeLines: welcome.filter((l) => /^[+|]/.test(l)),
       hidden,
       terminalOverflowX: getComputedStyle(terminal).overflowX,
@@ -364,9 +363,11 @@ async function checkPage(browser, url) {
     };
   })())`));
 
-  if (page.welcomeWidth > MAX_BOX_WIDTH) {
-    problems.push(`the welcome box is ${page.welcomeWidth} characters wide, more than ${MAX_BOX_WIDTH}`);
+  const welcomeWidth = Math.max(...page.welcomeLines.map(textWidth));
+  if (welcomeWidth > MAX_BOX_WIDTH) {
+    problems.push(`the welcome box is ${welcomeWidth} columns wide, more than ${MAX_BOX_WIDTH}`);
   }
+  if (new Set(page.welcomeLines.map(textWidth)).size > 1) problems.push("the welcome box lines have different widths");
   if (page.terminalOverflowX !== "visible") {
     problems.push(`the panel scrolls sideways by itself (overflow-x: ${page.terminalOverflowX}); only the page should`);
   }
@@ -416,6 +417,21 @@ async function checkDesktop(browser, url) {
 // True for a box line that is only border, the same rule as web/lib/borderLine.ts.
 function isBorderText(text) {
   return /^[+\-=|\s]+$/.test(text);
+}
+
+// How many columns text takes: a wide character (Chinese, full-width punctuation, ...) counts 2, any other 1.
+// The same rule and ranges as web/lib/textWidth.ts.
+const WIDE_RANGES = [
+  [0x1100, 0x115f], [0x2e80, 0x303e], [0x3041, 0x33ff], [0x3400, 0x4dbf], [0x4e00, 0x9fff], [0xa000, 0xa4cf],
+  [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xfe30, 0xfe4f], [0xff00, 0xff60], [0xffe0, 0xffe6], [0x20000, 0x3fffd],
+];
+function textWidth(text) {
+  let width = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0);
+    width += WIDE_RANGES.some(([first, last]) => code >= first && code <= last) ? 2 : 1;
+  }
+  return width;
 }
 
 // Prints the result of a group of checks. Returns true if there were problems.

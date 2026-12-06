@@ -4,6 +4,7 @@ import { hasLocale } from "@/lib/i18n";
 import { isBorderLine } from "@/lib/borderLine";
 import Terminal from "../Terminal";
 import ThemeSwitcher from "../ThemeSwitcher";
+import { wideSlots } from "../wideSlots";
 import { getDictionary, type Dictionary } from "./dictionaries";
 
 // The game's page in one language: the theme switcher, then a terminal-style panel with the welcome box (like
@@ -26,15 +27,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   );
 }
 
-// The welcome box, with the title in bold. Border lines are hidden from screen readers (see isBorderLine).
+// The welcome box, with the title in bold. Border lines are hidden from screen readers (see isBorderLine), and
+// wide characters (e.g. Chinese) are drawn two columns wide (see wideSlots).
 function Welcome({ dict }: { dict: Dictionary }) {
   return dict.welcomeBox.split("\n").map((text, i) => {
     if (isBorderLine(text)) {
       return <span key={i} aria-hidden="true">{text + "\n"}</span>;
     }
     const [before, after] = text.split(dict.welcomeTitle);
-    return after === undefined ? <Fragment key={i}>{text + "\n"}</Fragment> : (
-      <Fragment key={i}>{before}<b>{dict.welcomeTitle}</b>{after + "\n"}</Fragment>
+    return after === undefined ? <Fragment key={i}>{wideSlots(text)}{"\n"}</Fragment> : (
+      <Fragment key={i}>{wideSlots(before)}<b>{wideSlots(dict.welcomeTitle)}</b>{wideSlots(after)}{"\n"}</Fragment>
     );
   });
 }
