@@ -259,6 +259,44 @@ body {
   font-size: 0.9rem;
 }
 
+/* The round slider above the charts: "Rounds 0–1,000", the slider, then the quick buttons. */
+.round-slider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.round-slider label {
+  min-width: 13ch; /* room for "Rounds 0–1,000", so the slider does not move while the number changes */
+}
+
+.round-slider input {
+  flex: 1;
+  accent-color: var(--foreground);
+}
+
+.round-slider-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.round-slider-buttons button {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--grid);
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.round-slider-buttons button[aria-pressed="true"] {
+  border-color: var(--foreground);
+  color: var(--foreground);
+  font-weight: bold;
+}
+
 .statistics h2 {
   margin: 1.5rem 0 0.5rem;
   font-size: 1rem;

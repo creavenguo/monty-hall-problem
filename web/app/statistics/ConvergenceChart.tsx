@@ -17,39 +17,55 @@ const STRATEGIES = [
   { key: "switch", name: "SWITCH", color: "var(--switch)" },
 ] as const;
 
-// Wins so far against rounds played, one line per strategy, for one door count.
-// The y-axis runs from 0 to the number of rounds, so charts for different door counts share the same scale.
+// Wins so far against rounds played, one line per strategy, for one door count, from round 0 to lastRound.
+// Both axes run from 0 to lastRound, so charts for different door counts share the same scale.
 // Drawn only in the browser (render it inside <Suspense>), for two reasons:
 // - Recharts measures the page to size the chart, which only the browser can do.
 // - Recharts keeps each chart's state in a Redux store, created when the chart is first drawn. Setting up the store,
 //   Redux checks it with a test action whose name is made with Math.random(). The value is harmless, but with
 //   cacheComponents Next.js refuses any Math.random() while prerendering, so the chart cannot be built ahead of time.
-export default function ConvergenceChart({ points }: { points: ConvergencePoint[] }) {
+export default function ConvergenceChart({ points, lastRound }: { points: ConvergencePoint[]; lastRound: number }) {
   use(browser("Recharts sizes the chart from the page, and its Redux store uses Math.random() when it is created."));
-  const rounds = points[points.length - 1].round;
-  const ticks = [0, 1, 2, 3, 4].map((quarter) => Math.round((rounds * quarter) / 4)); // 0, 25, 50, 75, 100
+  const shown = points.slice(0, lastRound + 1); // points[i] is round i
+  const ticks = roundTicks(lastRound);
   return (
-    <LineChart responsive data={points} style={{ width: "100%", height: CHART_HEIGHT }}
+    <LineChart responsive data={shown} style={{ width: "100%", height: CHART_HEIGHT }}
       margin={{ top: 16, right: 64, bottom: 8, left: 0 }}>
       <CartesianGrid stroke="var(--grid)" vertical={false} />
-      <XAxis dataKey="round" type="number" domain={[0, rounds]} ticks={ticks} tick={{ fill: "var(--muted)" }}
+      <XAxis dataKey="round" type="number" domain={[0, lastRound]} ticks={ticks} tick={{ fill: "var(--muted)" }}
         stroke="var(--grid)" label={{ value: "Round", position: "insideBottom", offset: -4, fill: "var(--muted)" }}
         height={40} />
       {/* 20px wider than Recharts' 60px default, with "Wins" near the left edge, so the label stays clear of the
           tick numbers (up to "1000"). */}
-      <YAxis domain={[0, rounds]} ticks={ticks} tick={{ fill: "var(--muted)" }} stroke="var(--grid)" width={80}
+      <YAxis domain={[0, lastRound]} ticks={ticks} tick={{ fill: "var(--muted)" }} stroke="var(--grid)" width={80}
         label={{ value: "Wins", angle: -90, position: "insideLeft", offset: 8, fill: "var(--muted)" }} />
-      <Tooltip content={(props) => <RoundTooltip {...props} rounds={rounds} />} cursor={{ stroke: "var(--muted)" }} />
+      <Tooltip content={(props) => <RoundTooltip {...props} rounds={lastRound} />} cursor={{ stroke: "var(--muted)" }} />
       {STRATEGIES.map(({ key, name, color }) => (
         <Line key={key} dataKey={key} name={name} stroke={color} strokeWidth={2} dot={false}
           isAnimationActive={false}>
           {/* The strategy's name at the end of its line, instead of a legend. */}
           <LabelList position="right" fill="var(--foreground)"
-            valueAccessor={(_, index) => (index === points.length - 1 ? name : null)} />
+            valueAccessor={(_, index) => (index === shown.length - 1 ? name : null)} />
         </Line>
       ))}
     </LineChart>
   );
+}
+
+// The most tick marks on an axis; the smallest round step that stays within it usually gives 5 or 6.
+const MAX_TICKS = 6;
+
+// Tick marks for an axis from 0 to lastRound: whole numbers at the smallest round step (1, 2, 2.5 or 5 times a power
+// of 10) that gives at most MAX_TICKS marks, for example 0, 200, ..., 1000 or 0, 100, ..., 400 or 0, 2, ..., 10.
+function roundTicks(lastRound: number): number[] {
+  for (let power = 1; ; power *= 10) {
+    for (const step of [1, 2, 2.5, 5].map((factor) => factor * power)) {
+      const count = Math.floor(lastRound / step) + 1;
+      if (Number.isInteger(step) && count <= MAX_TICKS) {
+        return Array.from({ length: count }, (_, i) => i * step);
+      }
+    }
+  }
 }
 
 // The box shown when hovering over a round: the round, then each strategy's wins so far and its win rate so far
