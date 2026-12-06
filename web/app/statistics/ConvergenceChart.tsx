@@ -16,6 +16,7 @@ const STRATEGIES = [
   { key: "stay", name: "STAY", color: "var(--stay)" },
   { key: "switch", name: "SWITCH", color: "var(--switch)" },
 ] as const;
+type ConvergencePointKey = (typeof STRATEGIES)[number]["key"];
 
 // Wins so far against rounds played, one line per strategy, for one door count, from round 0 to lastRound.
 // Both axes run from 0 to lastRound, so charts for different door counts share the same scale.
@@ -33,9 +34,17 @@ export default function ConvergenceChart({ points, lastRound }: { points: Conver
   const end = shown[shown.length - 1];
   const gap = ((end.switch - end.stay) / lastRound) * (CHART_HEIGHT - 16 - 40 - 12); // pixels, SWITCH above if > 0
   const push = (Math.max(0, 16 - Math.abs(gap)) / 2) * (gap >= 0 ? 1 : -1);
+  // The end labels, padded so the two line up (the page's font is monospace): names to the longest name, rates to the
+  // longer of the two, for example "SWITCH (67.1%)" over "STAY   (34.1%)". SVG text drops repeated spaces, so the
+  // padding uses non-breaking spaces.
+  const rate = (key: ConvergencePointKey) => ((100 * end[key]) / lastRound).toFixed(1);
+  const nameWidth = Math.max(...STRATEGIES.map(({ name }) => name.length));
+  const rateWidth = Math.max(...STRATEGIES.map(({ key }) => rate(key).length));
+  const endLabel = (key: ConvergencePointKey, name: string) =>
+    `${name.padEnd(nameWidth)} (${rate(key).padStart(rateWidth)}%)`.replaceAll(" ", "\u00A0");
   return (
     <LineChart responsive data={shown} style={{ width: "100%", height: CHART_HEIGHT }}
-      margin={{ top: 16, right: 64, bottom: 12, left: 0 }}>
+      margin={{ top: 16, right: 136, bottom: 12, left: 0 }}>
       <CartesianGrid stroke="var(--grid)" vertical={false} />
       <XAxis dataKey="round" type="number" domain={[0, lastRound]} ticks={ticks} tick={{ fill: "var(--muted)" }}
         stroke="var(--grid)" label={{ value: "Round", position: "insideBottom", offset: -4, fill: "var(--muted)" }}
@@ -49,12 +58,14 @@ export default function ConvergenceChart({ points, lastRound }: { points: Conver
         <Line key={key} dataKey={key} name={name} stroke={color} strokeWidth={2} dot={false}
           isAnimationActive={false} />
       ))}
-      {/* Each strategy's name at the end of its line, instead of a legend: one invisible dot per line carrying the
-          label. (A LabelList on the line would make a label element for every point, thousands per chart, which
-          made the slider slow.) */}
+      {/* Each strategy's name and win rate at the last round shown, at the end of its line, instead of a legend,
+          for example "SWITCH (66.9%)" (endLabel): one invisible dot per line carrying the label. (A LabelList on the line would
+          make a label element for every point, thousands per chart, which made the slider slow.) The right margin
+          fits the longest label, "SWITCH (100.0%)". */}
       {STRATEGIES.map(({ key, name }) => (
         <ReferenceDot key={key} x={lastRound} y={end[key]} r={0}
-          label={{ value: name, position: "right", fill: "var(--foreground)", dy: key === "switch" ? -push : push }} />
+          label={{ value: endLabel(key, name), position: "right",
+            fill: "var(--foreground)", dy: key === "switch" ? -push : push }} />
       ))}
     </LineChart>
   );
