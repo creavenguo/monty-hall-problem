@@ -3,17 +3,17 @@ export const zh = {
   htmlLang: "zh-Hans",
   ogLocale: "zh_CN",
   title: "蒙提霍尔游戏",
-  description: "在终端风格的页面里玩蒙提霍尔游戏：坚持，还是换门？",
+  description: "在终端风格的页面里玩蒙提霍尔游戏：换门，？",
   homeScreenTitle: "蒙提霍尔",
   shareImage: "/share/en.png", // the English picture until the Chinese one is made (step 4)
-  shareImageAlt: "蒙提霍尔游戏：三扇门，主持人问「坚持还是换门？」",
+  shareImageAlt: "蒙提霍尔游戏：三扇门，主持人问「换门还是不换？」",
   themes: { label: "外观", light: "浅色", dark: "深色", system: "系统" },
   languageName: "中文",
   languagesLabel: "语言",
-  welcomeTitle: "蒙 提 霍 尔 游 戏",
+  welcomeTitle: "蒙提霍尔游戏",
   welcomeBox: `+================================================+
 |                                                |
-|               蒙 提 霍 尔 游 戏                |
+|                  蒙提霍尔游戏                  |
 |                                                |
 +------------------------------------------------+
 |                                                |
@@ -31,7 +31,7 @@ export const zh = {
 |                                                |
 +================================================+`,
   game: {
-    you: "你：    ", // as wide as "主持人：", so the player's answers line up with the host's lines
+    you: "你：\u3000\u3000", // two ideographic spaces (U+3000, each as wide as a Chinese character): as wide as "主持人："
     answerLabel: "你的回答",
     invalidInput: "（输入无效，请重试。）",
     askDoors: "主持人：你想用**几扇门**来玩（至少 {min} 扇）？",

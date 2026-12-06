@@ -147,6 +147,12 @@ body {
   text-align: center;
 }
 
+/* Wide characters (e.g. Chinese) in other lines: their natural width plus a little space, as Chinese at the
+   terminal's small size looks crammed otherwise. */
+.wide-run {
+  letter-spacing: 0.05rem;
+}
+
 /* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as a dim colour (narration)
    or reduced opacity (warning). */
 .narration {

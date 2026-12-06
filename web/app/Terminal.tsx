@@ -9,7 +9,7 @@ import { isBorderLine } from "@/lib/borderLine";
 import { MontyHallGame } from "@/lib/MontyHallGame";
 import { isWide, padEndColumns, padStartColumns, textWidth } from "@/lib/textWidth";
 import type { Dictionary } from "./[lang]/dictionaries";
-import { wideSlots } from "./wideSlots";
+import { wideRuns, wideSlots } from "./wideSlots";
 
 // The texts of the conversation, in the page's language (see game in dictionaries/en.ts).
 type Texts = Dictionary["game"];
@@ -362,18 +362,23 @@ export default function Terminal({ texts }: { texts: Texts }) {
       {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears.
           Box border lines are hidden from them (see isBorderLine). */}
       <div aria-live="polite">
-        {lines.map((l, i) => (
-          <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}
-            aria-hidden={l.fixed && isBorderLine(l.parts.map(partText).join("")) ? true : undefined}>
-            {l.parts.map((part, j) => (typeof part === "string" ? <Fragment key={j}>{wideSlots(part)}</Fragment> : (
-              <span key={j} className={part.style}>{part.bold ? <b>{wideSlots(part.text)}</b> : wideSlots(part.text)}</span>
-            )))}
-          </div>
-        ))}
+        {lines.map((l, i) => {
+          // Box and table lines draw wide characters (e.g. Chinese) in two-column slots, so they line up; other
+          // lines show them like normal text, a little spaced out (they line up with nothing).
+          const show = l.fixed ? wideSlots : wideRuns;
+          return (
+            <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}
+              aria-hidden={l.fixed && isBorderLine(l.parts.map(partText).join("")) ? true : undefined}>
+              {l.parts.map((part, j) => (typeof part === "string" ? <Fragment key={j}>{show(part)}</Fragment> : (
+                <span key={j} className={part.style}>{part.bold ? <b>{show(part.text)}</b> : show(part.text)}</span>
+              )))}
+            </div>
+          );
+        })}
       </div>
       {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
         <div className="input-line">
-          {texts.you}
+          {wideRuns(texts.you)}
           <input
             ref={inputRef}
             value={input}

@@ -33,7 +33,7 @@ export const en = {
   // The conversation with the host (see Terminal.tsx). In these texts, **...** is shown in bold and {name} is
   // replaced by a value, such as a door number.
   game: {
-    you: "You:  ", // starts every line the player types on
+    you: "You:  ", // starts every line the player types on; as wide as "Host: ", so answers line up with the host's words
     answerLabel: "Your answer", // the input's name for screen readers
     invalidInput: "(Invalid input. Please try again.)",
     askDoors: "Host: **How many doors** would you like to play with (at least {min})?",

@@ -27,3 +27,30 @@ export function wideSlots(text: string): ReactNode {
   }
   return nodes;
 }
+
+// Text as shown in a line that lines up with nothing (the conversation): each run of wide characters in a span
+// with a little extra letter-spacing (.wide-run in globals.css), so Chinese is not crammed at the terminal's small
+// size. Other characters are left as they are. Text without wide characters is returned unchanged.
+export function wideRuns(text: string): ReactNode {
+  if (![...text].some(isWide)) {
+    return text;
+  }
+  const nodes: ReactNode[] = [];
+  let run = "";
+  let runIsWide = false;
+  const flush = () => {
+    if (run) {
+      nodes.push(runIsWide ? <span key={nodes.length} className="wide-run">{run}</span> : run);
+    }
+    run = "";
+  };
+  for (const char of text) {
+    if (run && isWide(char) !== runIsWide) {
+      flush();
+    }
+    runIsWide = isWide(char);
+    run += char;
+  }
+  flush();
+  return nodes;
+}
