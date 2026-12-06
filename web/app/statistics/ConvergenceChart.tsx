@@ -2,7 +2,7 @@
 
 import { use } from "react";
 import { browser } from "react-dom";
-import { CartesianGrid, LabelList, Line, LineChart, Tooltip, XAxis, YAxis, type TooltipContentProps }
+import { CartesianGrid, Line, LineChart, ReferenceDot, Tooltip, XAxis, YAxis, type TooltipContentProps }
   from "recharts";
 
 /** The chart's height in pixels, also used for the space kept for it until it is drawn. */
@@ -28,6 +28,11 @@ export default function ConvergenceChart({ points, lastRound }: { points: Conver
   use(browser("Recharts sizes the chart from the page, and its Redux store uses Math.random() when it is created."));
   const shown = points.slice(0, lastRound + 1); // points[i] is round i
   const ticks = roundTicks(lastRound);
+  // When the two lines end closer than a line of text, push their end labels apart (SWITCH up, STAY down, or the
+  // reverse when STAY is higher). The plot area is the chart height minus the top margin, x-axis and bottom margin.
+  const end = shown[shown.length - 1];
+  const gap = ((end.switch - end.stay) / lastRound) * (CHART_HEIGHT - 16 - 40 - 8); // pixels, SWITCH above if > 0
+  const push = (Math.max(0, 16 - Math.abs(gap)) / 2) * (gap >= 0 ? 1 : -1);
   return (
     <LineChart responsive data={shown} style={{ width: "100%", height: CHART_HEIGHT }}
       margin={{ top: 16, right: 64, bottom: 8, left: 0 }}>
@@ -42,11 +47,14 @@ export default function ConvergenceChart({ points, lastRound }: { points: Conver
       <Tooltip content={(props) => <RoundTooltip {...props} rounds={lastRound} />} cursor={{ stroke: "var(--muted)" }} />
       {STRATEGIES.map(({ key, name, color }) => (
         <Line key={key} dataKey={key} name={name} stroke={color} strokeWidth={2} dot={false}
-          isAnimationActive={false}>
-          {/* The strategy's name at the end of its line, instead of a legend. */}
-          <LabelList position="right" fill="var(--foreground)"
-            valueAccessor={(_, index) => (index === shown.length - 1 ? name : null)} />
-        </Line>
+          isAnimationActive={false} />
+      ))}
+      {/* Each strategy's name at the end of its line, instead of a legend: one invisible dot per line carrying the
+          label. (A LabelList on the line would make a label element for every point, thousands per chart, which
+          made the slider slow.) */}
+      {STRATEGIES.map(({ key, name }) => (
+        <ReferenceDot key={key} x={lastRound} y={end[key]} r={0}
+          label={{ value: name, position: "right", fill: "var(--foreground)", dy: key === "switch" ? -push : push }} />
       ))}
     </LineChart>
   );
