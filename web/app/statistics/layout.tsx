@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "../globals.css";
 
 // The statistics page has its own root layout: it is in English only, so it sits outside app/[lang]/.
@@ -17,7 +18,11 @@ export const metadata: Metadata = {
 
 export default function StatisticsLayout({ children }: LayoutProps<"/statistics">) {
   return (
-    <html lang="en" className={geistMono.variable}>
+    // The theme picked on the game's page applies here too (see lib/theme.ts).
+    <html lang="en" className={geistMono.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

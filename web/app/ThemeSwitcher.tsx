@@ -1,7 +1,8 @@
 "use client";
 
 // Three small text buttons to choose the page's appearance: Light, Dark or System (follow the device setting).
-// The choice is saved in the browser, and the script in [lang]/layout.tsx applies it before the page is painted.
+// The choice is saved in the browser, and the script in lib/theme.ts (run by each root layout) applies it before the
+// page is painted.
 // Which button looks chosen is decided by CSS (see .theme-switcher in globals.css), not by React state.
 
 type Theme = "light" | "dark" | "system";
