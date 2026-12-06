@@ -14,8 +14,8 @@ closed door. Any number of doors (3 or more) is supported.
 
 ## Run in the terminal (Java)
 
-The web version is now the main way to play. The Java manual mode is kept as it is, and no longer changes;
-auto mode is still planned for Java.
+The web version is now the main way to play. The Java manual mode is kept as it is, and no longer changes.
+Java also has an auto mode, which plays many games by itself and saves the results for the statistics page.
 
 Requires Java 22 or newer. No build tool or libraries are needed.
 
@@ -27,7 +27,16 @@ java -cp out com.creaven.montyhallproblem.Main
 This starts **manual mode**: you choose the number of doors and play rounds in the terminal.
 Type `exit` (or press Ctrl+D) to stop, and a summary shows your winning rate when you stayed and when you switched.
 
-**Auto mode**, which plays many rounds automatically, is planned (`java -cp out com.creaven.montyhallproblem.Main auto`).
+**Auto mode** plays the games by itself. For every door count from 3 up to `--max-doors`, it plays `--rounds` games
+staying, then the same number switching:
+
+```sh
+java -cp out com.creaven.montyhallproblem.Main auto --max-doors=10 --rounds=1000
+```
+
+Both options are at most, and by default, 100 doors and 1,000 rounds. `--help` shows the options. The results are
+written to `monty-hall-results-yyyyMMdd-HHmmss.csv` in the current folder, one line per game, with the columns
+`number_of_doors,strategy,round,won,wins_so_far`. These files are not committed.
 
 Colours are shown only in a real terminal, and can be turned off by setting `NO_COLOR`.
 
@@ -45,6 +54,15 @@ Then open http://localhost:3000. The `main` branch is deployed to the live site 
 
 The page is in English (`/en`) and Simplified Chinese (`/zh`). The bare address (`/`) opens the language the
 browser asks for, or the one last chosen with the EN · 中文 switch at the top.
+
+### Statistics page
+
+`/statistics` shows how the wins add up over the rounds, staying against switching, with one chart for each door
+count from 3 to 10. A slider above the charts sets how many rounds they show. The page is in English only, made for
+desktop screens, and not linked from the game yet.
+
+It reads `web/data/monty-hall-results.csv` when the site is built. To show new results, run auto mode, copy its CSV
+file over that one, and rebuild. The charts take the number of rounds from the file.
 
 ## Test
 
@@ -73,9 +91,12 @@ smoke test with the same checks, and the language redirect and switch are checke
 | `src/.../MontyHallGame.java` | The rules and state of one game |
 | `src/.../Host.java` | Manual mode: plays the game with a person in the terminal |
 | `src/.../Main.java` | Entry point: manual mode, or auto mode with the `auto` argument |
+| `src/.../Simulator.java` | Auto mode: plays every door count and strategy, and writes the CSV file |
 | `test/play_manual_mode.py` | Plays manual mode and checks the results |
 | `web/lib/MontyHallGame.ts` | The rules, ported to TypeScript for the web version |
 | `web/app/` | The web page: the welcome box, the conversation and the summary |
+| `web/app/statistics/` | The statistics page: the round slider and the charts |
+| `web/data/monty-hall-results.csv` | The auto mode results the statistics page shows |
 | `web/test/play-game.mjs` | Plays the web version in a browser and checks the results |
 
 ## License
