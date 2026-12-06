@@ -327,6 +327,11 @@ export default function Terminal() {
             maxLength={50} // far more than any answer needs; stops pasted paragraphs
             spellCheck={false}
             autoComplete="off"
+            // Phone keyboards: type answers exactly as entered, like in a terminal (no capital first letter,
+            // no autocorrect), and label the Return key "send", as the answer goes to the host.
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="send"
             aria-label="Your answer"
             // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
             // would report as a hydration mismatch. This ignores attribute differences on this element only.
