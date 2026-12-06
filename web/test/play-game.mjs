@@ -8,6 +8,7 @@ Usage (from the web folder, with the app running, e.g. `npm run dev` in another 
     node test/play-game.mjs --url <url> ...   # tests another address
 
 Needs Google Chrome. Set CHROME to its path if it is not in the usual place on macOS.
+When CI is set (as on GitHub Actions), Chrome runs without its sandbox, which CI machines often block.
 The page is shown at the size of an iPhone 14 (390 x 844), the narrowest screen the layout targets.
 In every session the player stays and switches in turn, round by round, and in round 1 types
 one invalid answer at each question, which must be rejected. Sessions after the first start by pressing
@@ -48,7 +49,8 @@ const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1)
 async function openBrowser() {
   const profile = mkdtempSync(join(tmpdir(), "monty-hall-test-"));
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-    "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+    "--no-first-run", "--no-default-browser-check", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"],
+  { stdio: "ignore" });
 
   // Chrome writes the port it chose into the profile folder.
   const portFile = join(profile, "DevToolsActivePort");
