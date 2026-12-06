@@ -341,48 +341,6 @@ body {
   vertical-align: middle;
 }
 
-/* Above the charts: how many rounds every chart shows (from round 0), with a slider and quick buttons. */
-.rounds-control {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.rounds-control label {
-  min-width: 13ch; /* room for "Rounds 0–1,000", so the slider does not move while it is dragged */
-}
-
-.rounds-control input[type="range"] {
-  flex: 1;
-  accent-color: var(--foreground);
-  cursor: pointer;
-}
-
-.rounds-quick {
-  display: flex;
-  gap: 0.25rem;
-}
-
-/* Like the game page's theme buttons: plain text, the chosen one bold. */
-.rounds-quick button {
-  border: none;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-  padding: 0.125rem 0.25rem;
-}
-
-.rounds-quick button:hover,
-.rounds-quick button.current {
-  color: var(--foreground);
-}
-
-.rounds-quick button.current {
-  font-weight: bold;
-}
-
 .statistics-panel > section:first-child > h2 {
   margin-top: 0; /* the panel's padding is enough above the first chart */
 }
