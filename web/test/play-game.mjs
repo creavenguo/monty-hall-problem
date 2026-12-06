@@ -70,7 +70,7 @@ const TEXTS = {
     lost: /Oops, you (stayed with|switched to) door (\d+) and got a GOAT\. The car was behind door (\d+)\./,
     stayed: "stayed with", switched: "switched to",
     summaryTitle: "Thanks for playing!", summaryDoors: /\| Doors: (\d+) +\|/,
-    summaryRows: { total: "Total", stayed: "When you STAYED", switched: "When you SWITCHED" },
+    summaryRows: { total: "Total", stayed: "You STAYED", switched: "You SWITCHED" },
     end: "(Refresh the page to start a new game.)",
   },
   zh: {

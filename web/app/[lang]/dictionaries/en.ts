@@ -62,7 +62,7 @@ export const en = {
     wins: "Won",
     winRate: "Win Rate",
     total: "Total",
-    whenStayed: "When you STAYED",
-    whenSwitched: "When you SWITCHED",
+    whenStayed: "You STAYED",
+    whenSwitched: "You SWITCHED",
   },
 };
