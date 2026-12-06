@@ -22,7 +22,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 2rem 1rem;
+  padding: 2rem 1rem 1rem; /* top, left and right, bottom */
   background: var(--background);
   color: var(--foreground);
 }
@@ -30,7 +30,7 @@ body {
 .terminal {
   width: 100%;
   max-width: 64rem;
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 1rem; /* top, left and right, bottom */
   border-radius: 0.5rem;
   background: var(--terminal);
   font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;

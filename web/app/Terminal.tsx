@@ -189,9 +189,10 @@ export default function Terminal() {
   const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Keep the input line in view as the conversation grows.
+  // Keep the latest lines in view as the conversation grows: scroll the page to its very bottom, so the input
+  // line and the space below the panel are visible, like a terminal that always shows its last line.
   useEffect(() => {
-    inputRef.current?.scrollIntoView({ block: "nearest" });
+    window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [lines]);
 
   // Clears the conversation (the welcome box stays) and asks for the number of doors again.
