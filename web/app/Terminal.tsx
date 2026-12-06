@@ -8,7 +8,11 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react
 import { isBorderLine } from "@/lib/borderLine";
 import { MontyHallGame } from "@/lib/MontyHallGame";
 import { isWide, padEndColumns, padStartColumns, textWidth } from "@/lib/textWidth";
+import type { Dictionary } from "./[lang]/dictionaries";
 import { wideSlots } from "./wideSlots";
+
+// The texts of the conversation, in the page's language (see game in dictionaries/en.ts).
+type Texts = Dictionary["game"];
 
 // ---- Lines of output ----
 
@@ -18,8 +22,6 @@ type Style = "narration" | "win" | "lose" | "warning";
 type Part = string | { text: string; bold?: boolean; style?: Style };
 // A line of output. Box and table lines are "fixed": they never wrap, so they keep their shape.
 type Line = { style?: Style; parts: Part[]; fixed?: boolean };
-
-const YOU = "You:  "; // starts every line the player types on
 
 function line(style: Style | undefined, ...parts: Part[]): Line {
   return { style, parts };
@@ -41,9 +43,13 @@ function partText(part: Part): string {
   return typeof part === "string" ? part : part.text;
 }
 
-// The door as the player sees it (1-based, from the game's 0-based number), in bold.
-function boldDoor(door: number): Part {
-  return bold(String(door + 1));
+// The parts of a dictionary text: **...** in bold, and each {name} replaced by values[name].
+// For example "Host: **Which door** do you choose (1-{doors})?" with { doors: 3 }.
+function fill(template: string, values: Record<string, string | number> = {}): Part[] {
+  return template.split("**")
+    .map((text) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])))
+    .map((text, i) => (i % 2 === 1 ? bold(text) : text)) // the odd pieces are between ** and **
+    .filter((part) => partText(part) !== "");
 }
 
 // The widest message a box holds on one line, in columns (a wide character such as Chinese takes two):
@@ -168,8 +174,6 @@ function toParts(chars: Char[]): Part[] {
   return parts;
 }
 
-const INVALID_INPUT = line("warning", "(Invalid input. Please try again.)");
-
 // Reads a whole number the way Java's Integer.parseInt does after trim(): digits only, with an optional sign,
 // within int range. Returns null for anything else.
 function parseNumber(input: string): number | null {
@@ -185,10 +189,10 @@ function parseNumber(input: string): number | null {
 
 // The summary box: a goodbye title, then how many games were played and won, and the winning rate,
 // in total and for each strategy (stay or switch). The same as Host.printSummary().
-function summary(games: MontyHallGame[], numDoors: number): Line[] {
+function summary(texts: Texts, games: MontyHallGame[], numDoors: number): Line[] {
   const border = "+" + "-".repeat(19) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(10) + "+";
   const innerWidth = border.length - 2;
-  const title = "Thanks for playing!";
+  const title = texts.thanks;
   const leftPadding = Math.floor((innerWidth - textWidth(title)) / 2);
   const rightPadding = innerWidth - textWidth(title) - leftPadding;
   return [
@@ -196,12 +200,13 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
     fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
     fixedLine(undefined, "|" + " ".repeat(leftPadding), bold(title), " ".repeat(rightPadding) + "|"),
     fixedLine(undefined, border),
-    fixedLine(undefined, `| ${padEndColumns("Doors: " + numDoors, 17)} | ${padStartColumns("Played", 6)} | `
-      + `${padStartColumns("Won", 6)} | ${padStartColumns("Win Rate", 8)} |`),
+    fixedLine(undefined, `| ${padEndColumns(fill(texts.doors, { doors: numDoors }).map(partText).join(""), 17)} | `
+      + `${padStartColumns(texts.played, 6)} | ${padStartColumns(texts.wins, 6)} | `
+      + `${padStartColumns(texts.winRate, 8)} |`),
     fixedLine(undefined, border),
-    summaryRow("Total", games),
-    summaryRow("When you STAYED", games.filter((g) => !g.hasSwitched())),
-    summaryRow("When you SWITCHED", games.filter((g) => g.hasSwitched())),
+    summaryRow(texts.total, games),
+    summaryRow(texts.whenStayed, games.filter((g) => !g.hasSwitched())),
+    summaryRow(texts.whenSwitched, games.filter((g) => g.hasSwitched())),
     fixedLine(undefined, border),
     fixedLine(undefined, ""),
   ];
@@ -223,14 +228,11 @@ function summaryRow(label: string, games: MontyHallGame[]): Line {
 // The question the player is answering. "ended": the game is over (after the summary), and nothing is asked.
 type Question = "doors" | "door" | "switch" | "again" | "ended";
 
-const FIRST_LINES = [
-  line(undefined, ""),
-  line(undefined, "Host: ", bold("How many doors"),
-    ` would you like to play with (at least ${MontyHallGame.MIN_DOORS})?`),
-];
-
-export default function Terminal() {
-  const [lines, setLines] = useState<Line[]>(FIRST_LINES);
+export default function Terminal({ texts }: { texts: Texts }) {
+  const [lines, setLines] = useState<Line[]>(() => [
+    line(undefined, ""),
+    line(undefined, ...fill(texts.askDoors, { min: MontyHallGame.MIN_DOORS })),
+  ]);
   const [question, setQuestion] = useState<Question>("doors");
   const [input, setInput] = useState("");
   const numDoors = useRef(0); // chosen once by the player, used for every round
@@ -238,6 +240,7 @@ export default function Terminal() {
   const game = useRef<MontyHallGame | null>(null); // the game being played in the current round
   const games = useRef<MontyHallGame[]>([]); // every finished game, for the summary
   const inputRef = useRef<HTMLInputElement>(null);
+  const invalidInput = line("warning", texts.invalidInput);
 
   // Keep the latest lines in view as the conversation grows: scroll the page to its very bottom, so the input
   // line and the space below the panel are visible, like a terminal that always shows its last line.
@@ -251,8 +254,8 @@ export default function Terminal() {
     game.current = new MontyHallGame(numDoors.current); // a new game for every round
     return [
       line(undefined, ""),
-      ...box(undefined, `Playing (Round ${round.current})`),
-      line(undefined, "Host: ", bold("Which door"), ` do you choose (1-${numDoors.current})?`),
+      ...box(undefined, ...fill(texts.round, { round: round.current })),
+      line(undefined, ...fill(texts.askDoor, { doors: numDoors.current })),
     ];
   }
 
@@ -262,42 +265,40 @@ export default function Terminal() {
     const chosen = g.getChosenDoor();
     const threeDoors = g.numDoors === 3;
     const ask = threeDoors
-      ? `Host: Would you like to stay with door ${chosen + 1}, or switch to door ${g.getOtherClosedDoor() + 1}?`
-      : `Host: Would you like to stay with door ${chosen + 1}, or switch to another door `
-        + `(1-${g.numDoors}, excluding ${chosen + 1} and ${revealed + 1})?`;
+      ? fill(texts.askSwitchThreeDoors, { chosen: chosen + 1, other: g.getOtherClosedDoor() + 1 })
+      : fill(texts.askSwitch, { chosen: chosen + 1, doors: g.numDoors, revealed: revealed + 1 });
     return [
-      line("narration", "(The host opens door ", boldDoor(revealed), " to reveal a ", bold("GOAT"), "!)"),
-      line(undefined, ask),
-      line("narration", "(Type ", bold(threeDoors ? "y" : "the door number"), " to SWITCH, press ",
-        bold("Enter"), " to STAY.)"),
+      line("narration", ...fill(texts.reveal, { door: revealed + 1 })),
+      line(undefined, ...ask),
+      line("narration", ...fill(threeDoors ? texts.howToSwitchThreeDoors : texts.howToSwitch)),
     ];
   }
 
   // The result box, then the play-again question.
   function announceResult(g: MontyHallGame): Line[] {
-    const action = g.hasSwitched() ? "switched to" : "stayed with";
-    const result = g.isWinning()
-      ? box("win", "Congratulations! You ", action, " door ", boldDoor(g.getFinalDoor()), " and won the ",
-        bold("CAR"), "!")
-      : box("lose", "Oops, you ", action, " door ", boldDoor(g.getFinalDoor()), " and got a ", bold("GOAT"),
-        ". The car was behind door ", boldDoor(g.getCarDoor()), ".");
+    const values = {
+      action: g.hasSwitched() ? texts.switchedTo : texts.stayedWith,
+      door: g.getFinalDoor() + 1,
+      car: g.getCarDoor() + 1,
+    };
+    const result = g.isWinning() ? box("win", ...fill(texts.won, values)) : box("lose", ...fill(texts.lost, values));
     return [
       ...result,
-      line("narration", "(Press ", bold("Enter"), " to play again, or type ", bold("exit"), " to stop playing.)"),
+      line("narration", ...fill(texts.playAgain)),
     ];
   }
 
   // Handles one answer to the current question. Returns the lines to add and the next question.
   function answer(text: string): [Line[], Question] {
-    const typed = line(undefined, YOU + text);
+    const typed = line(undefined, texts.you + text);
     // The player's line with a note after their answer, for example "You:  y (SWITCH)".
-    const noted = (note: string) => line(undefined, YOU + (text.trim() === "" ? note : text.trim() + " " + note));
+    const noted = (note: string) => line(undefined, texts.you + (text.trim() === "" ? note : text.trim() + " " + note));
     const g = game.current;
 
     if (question === "doors") {
       const doors = parseNumber(text);
       if (doors === null || doors < MontyHallGame.MIN_DOORS) {
-        return [[typed, INVALID_INPUT], question];
+        return [[typed, invalidInput], question];
       }
       numDoors.current = doors;
       return [[typed, ...startRound()], "door"];
@@ -306,7 +307,7 @@ export default function Terminal() {
     if (question === "door" && g) {
       const door = parseNumber(text);
       if (door === null || !g.canChoose(door - 1)) {
-        return [[typed, INVALID_INPUT], question];
+        return [[typed, invalidInput], question];
       }
       g.chooseDoor(door - 1);
       return [[typed, ...revealAndAskStayOrSwitch(g)], "switch"];
@@ -323,23 +324,23 @@ export default function Terminal() {
         finalDoor = door !== null && g.canSwitchTo(door - 1) ? door - 1 : null;
       }
       if (finalDoor === null) {
-        return [[typed, INVALID_INPUT], question];
+        return [[typed, invalidInput], question];
       }
       g.chooseFinalDoor(finalDoor);
       games.current.push(g);
-      return [[noted(g.hasSwitched() ? "(SWITCH)" : "(STAY)"), ...announceResult(g)], "again"];
+      return [[noted(g.hasSwitched() ? texts.switchNote : texts.stayNote), ...announceResult(g)], "again"];
     }
 
     if (question === "again") {
       if (text === "") {
-        return [[noted("(play again)"), ...startRound()], "door"];
+        return [[noted(texts.playAgainNote), ...startRound()], "door"];
       }
       if (text.trim().toLowerCase() === "exit") {
         // Like the Java version, the game ends here: refreshing the page starts a new one.
-        const startAgain = line("narration", "(", bold("Refresh"), " the page to start a new game.)");
-        return [[typed, ...summary(games.current, numDoors.current), startAgain], "ended"];
+        const startAgain = line("narration", ...fill(texts.refresh));
+        return [[typed, ...summary(texts, games.current, numDoors.current), startAgain], "ended"];
       }
-      return [[typed, INVALID_INPUT], question];
+      return [[typed, invalidInput], question];
     }
 
     return [[], question];
@@ -372,7 +373,7 @@ export default function Terminal() {
       </div>
       {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
         <div className="input-line">
-          {YOU}
+          {texts.you}
           <input
             ref={inputRef}
             value={input}
@@ -387,7 +388,7 @@ export default function Terminal() {
             autoCapitalize="none"
             autoCorrect="off"
             enterKeyHint="send"
-            aria-label="Your answer"
+            aria-label={texts.answerLabel}
             // Chrome on iOS adds its own attribute (__gcruniqueid) to text fields before React starts, which React
             // would report as a hydration mismatch. This ignores attribute differences on this element only.
             suppressHydrationWarning

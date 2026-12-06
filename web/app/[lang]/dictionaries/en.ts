@@ -27,4 +27,39 @@ export const en = {
 |  you win it!                                   |
 |                                                |
 +================================================+`,
+  // The conversation with the host (see Terminal.tsx). In these texts, **...** is shown in bold and {name} is
+  // replaced by a value, such as a door number.
+  game: {
+    you: "You:  ", // starts every line the player types on
+    answerLabel: "Your answer", // the input's name for screen readers
+    invalidInput: "(Invalid input. Please try again.)",
+    askDoors: "Host: **How many doors** would you like to play with (at least {min})?",
+    round: "Playing (Round {round})",
+    askDoor: "Host: **Which door** do you choose (1-{doors})?",
+    reveal: "(The host opens door **{door}** to reveal a **GOAT**!)",
+    // With 3 doors, there is only one other closed door to switch to.
+    askSwitchThreeDoors: "Host: Would you like to stay with door {chosen}, or switch to door {other}?",
+    askSwitch: "Host: Would you like to stay with door {chosen}, or switch to another door "
+      + "(1-{doors}, excluding {chosen} and {revealed})?",
+    howToSwitchThreeDoors: "(Type **y** to SWITCH, press **Enter** to STAY.)",
+    howToSwitch: "(Type **the door number** to SWITCH, press **Enter** to STAY.)",
+    switchNote: "(SWITCH)", // after the player's answer, e.g. "You:  y (SWITCH)"
+    stayNote: "(STAY)",
+    stayedWith: "stayed with", // {action} in won and lost
+    switchedTo: "switched to",
+    won: "Congratulations! You {action} door **{door}** and won the **CAR**!",
+    lost: "Oops, you {action} door **{door}** and got a **GOAT**. The car was behind door **{car}**.",
+    playAgain: "(Press **Enter** to play again, or type **exit** to stop playing.)",
+    playAgainNote: "(play again)",
+    refresh: "(**Refresh** the page to start a new game.)",
+    // The summary table at the end.
+    thanks: "Thanks for playing!",
+    doors: "Doors: {doors}",
+    played: "Played",
+    wins: "Won",
+    winRate: "Win Rate",
+    total: "Total",
+    whenStayed: "When you STAYED",
+    whenSwitched: "When you SWITCHED",
+  },
 };

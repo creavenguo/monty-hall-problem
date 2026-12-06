@@ -21,7 +21,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <ThemeSwitcher labels={dict.themes} />
       <main className="terminal">
         <Welcome dict={dict} />
-        <Terminal />
+        <Terminal texts={dict.game} />
       </main>
     </div>
   );
