@@ -14,6 +14,9 @@ closed door. Any number of doors (3 or more) is supported.
 
 ## Run in the terminal (Java)
 
+The web version is now the main way to play. The Java manual mode is kept as it is, and no longer changes;
+auto mode is still planned for Java.
+
 Requires Java 22 or newer. No build tool or libraries are needed.
 
 ```sh
