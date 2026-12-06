@@ -5,7 +5,7 @@ export const en = {
   description: "Play the Monty Hall game in a terminal-style page: stay or switch?",
   homeScreenTitle: "Monty Hall", // the name under the icon on an iPhone home screen
   shareImage: "/share/en.png", // the picture in link previews (1200 x 630), in public/
-  shareImageAlt: 'The Monty Hall Game: three doors, and the host asking "Stay or switch?"',
+  shareImageAlt: 'The Monty Hall Game: three doors, and the host asking "Stay or Switch?"',
   themes: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
   languageName: "EN", // in the language switcher, written in this language
   languagesLabel: "Language", // the language switcher's name for screen readers
