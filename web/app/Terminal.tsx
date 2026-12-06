@@ -42,9 +42,9 @@ function boldDoor(door: number): Part {
   return bold(String(door + 1));
 }
 
-// The widest message a box holds on one line: "|  " + 50 + "  |" is as wide as the welcome box (56),
+// The widest message a box holds on one line: "|  " + 44 + "  |" is as wide as the welcome box (50),
 // so boxes fit on a phone screen. Longer messages wrap onto more lines inside the box.
-const BOX_TEXT_WIDTH = 50;
+const BOX_TEXT_WIDTH = 44;
 
 // The message inside a box, with the message and the border in the given style.
 function box(style: Style | undefined, ...parts: Part[]): Line[] {
@@ -136,7 +136,7 @@ function parseNumber(input: string): number | null {
 // The summary box: a goodbye title, then how many games were played and won, and the winning rate,
 // in total and for each strategy (stay or switch). The same as Host.printSummary().
 function summary(games: MontyHallGame[], numDoors: number): Line[] {
-  const border = "+" + "-".repeat(20) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(14) + "+";
+  const border = "+" + "-".repeat(19) + "+" + "-".repeat(8) + "+" + "-".repeat(8) + "+" + "-".repeat(10) + "+";
   const innerWidth = border.length - 2;
   const title = "Thanks for playing!";
   const leftPadding = Math.floor((innerWidth - title.length) / 2);
@@ -146,8 +146,8 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
     fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
     fixedLine(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
     fixedLine(undefined, border),
-    fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(21) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
-      + `${"Winning Rate".padStart(12)} |`),
+    fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(20) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
+      + `${"Win Rate".padStart(8)} |`),
     fixedLine(undefined, border),
     summaryRow("Total", games),
     summaryRow("When you STAYED", games.filter((g) => !g.hasSwitched())),
@@ -158,13 +158,13 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
 }
 
 // One row of the summary table. Shows "-" as the winning rate when no games were played.
-// Won and Winning Rate are green when there is at least one win.
+// Won and Win Rate are green when there is at least one win.
 function summaryRow(label: string, games: MontyHallGame[]): Line {
   const wins = games.filter((g) => g.isWinning()).length;
   const rate = games.length === 0 ? "-" : (100 * wins / games.length).toFixed(2) + "%";
   const won = String(wins).padStart(6);
-  const rateText = rate.padStart(12);
-  return fixedLine(undefined, `| ${label.padEnd(18)} | ${String(games.length).padStart(6)} | `,
+  const rateText = rate.padStart(8);
+  return fixedLine(undefined, `| ${label.padEnd(17)} | ${String(games.length).padStart(6)} | `,
     wins > 0 ? highlight(won, "win") : won, " | ", wins > 0 ? highlight(rateText, "win") : rateText, " |");
 }
 
