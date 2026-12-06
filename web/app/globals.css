@@ -42,7 +42,9 @@ body {
 /* The theme switcher above the panel, then the panel. */
 .page {
   width: 100%;
-  max-width: 64rem;
+  /* 80 characters across, the classic terminal width: 80 characters of the panel's 0.9rem text (each about
+     0.6em wide), plus the panel's padding (1.5rem on each side) and borders. Narrower screens use their full width. */
+  max-width: calc(80 * 0.6 * 0.9rem + 3rem + 2px);
 }
 
 /* Three small text buttons above the panel, at the right. The chosen one is bold, decided by data-theme on <html>
