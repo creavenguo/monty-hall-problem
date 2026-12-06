@@ -308,13 +308,16 @@ export default function Terminal() {
   return (
     // Clicking anywhere in the conversation puts the cursor back on the input line.
     <div onClick={() => inputRef.current?.focus()}>
-      {lines.map((l, i) => (
-        <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}>
-          {l.parts.map((part, j) => (typeof part === "string" ? part : (
-            <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
-          )))}
-        </div>
-      ))}
+      {/* aria-live: screen readers read out each new line (the host's questions, the results) as it appears. */}
+      <div aria-live="polite">
+        {lines.map((l, i) => (
+          <div key={i} className={["line", l.fixed && "fixed", l.style].filter(Boolean).join(" ")}>
+            {l.parts.map((part, j) => (typeof part === "string" ? part : (
+              <span key={j} className={part.style}>{part.bold ? <b>{part.text}</b> : part.text}</span>
+            )))}
+          </div>
+        ))}
+      </div>
       {question !== "ended" && ( // once the game has ended, there is no "You:" line to type on
         <div className="input-line">
           {YOU}
