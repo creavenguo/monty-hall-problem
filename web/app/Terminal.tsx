@@ -13,7 +13,7 @@ import { MontyHallGame } from "@/lib/MontyHallGame";
 // How a whole line looks; the same styles as the constants in Host.java.
 type Style = "narration" | "win" | "lose" | "warning";
 // Part of a line: plain text, or text in bold (Host.bold()) and/or its own colour (Host.highlight()).
-type Part = string | { text: string; bold?: boolean; style?: Style | "title" };
+type Part = string | { text: string; bold?: boolean; style?: Style };
 // A line of output. Box and table lines are "fixed": they never wrap, so they keep their shape.
 type Line = { style?: Style; parts: Part[]; fixed?: boolean };
 
@@ -31,7 +31,7 @@ function bold(text: string): Part {
   return { text, bold: true };
 }
 
-function highlight(text: string, style: Style | "title"): Part {
+function highlight(text: string, style: Style): Part {
   return { text, style };
 }
 
@@ -62,7 +62,7 @@ function box(style: Style | undefined, ...parts: Part[]): Line[] {
 }
 
 // One character of a message, with its look, so a message can be wrapped without losing its bold and colour.
-type Char = { ch: string; bold?: boolean; style?: Style | "title" };
+type Char = { ch: string; bold?: boolean; style?: Style };
 
 // Splits a message into lines of at most maxWidth characters, breaking between words. The lines are kept
 // about the same length (not one long line and one short one). A message that fits stays on one line.
@@ -146,7 +146,7 @@ function summary(games: MontyHallGame[], numDoors: number): Line[] {
   return [
     fixedLine(undefined, ""),
     fixedLine(undefined, "+" + "-".repeat(innerWidth) + "+"),
-    fixedLine(undefined, "|" + " ".repeat(leftPadding), highlight(title, "title"), " ".repeat(rightPadding) + "|"),
+    fixedLine(undefined, "|" + " ".repeat(leftPadding), bold(title), " ".repeat(rightPadding) + "|"),
     fixedLine(undefined, border),
     fixedLine(undefined, `| ${"Doors: " + numDoors}`.padEnd(20) + `| ${"Played".padStart(6)} | ${"Won".padStart(6)} | `
       + `${"Win Rate".padStart(8)} |`),

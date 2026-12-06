@@ -39,7 +39,7 @@ const WELCOME_BOX = `+================================================+
 |                                                |
 +================================================+`;
 
-// The welcome box, with the title in cyan. Border lines are hidden from screen readers (see isBorderLine).
+// The welcome box, with the title in bold. Border lines are hidden from screen readers (see isBorderLine).
 function Welcome() {
   return WELCOME_BOX.split("\n").map((text, i) => {
     if (isBorderLine(text)) {
@@ -47,7 +47,7 @@ function Welcome() {
     }
     const [before, after] = text.split(TITLE);
     return after === undefined ? <Fragment key={i}>{text + "\n"}</Fragment> : (
-      <Fragment key={i}>{before}<span className="title">{TITLE}</span>{after + "\n"}</Fragment>
+      <Fragment key={i}>{before}<b>{TITLE}</b>{after + "\n"}</Fragment>
     );
   });
 }
