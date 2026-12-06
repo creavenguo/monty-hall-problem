@@ -43,6 +43,9 @@ npm run dev
 
 Then open http://localhost:3000. The `main` branch is deployed to the live site on Vercel.
 
+The page is in English (`/en`) and Simplified Chinese (`/zh`). The bare address (`/`) opens the language the
+browser asks for, or the one last chosen with the EN · 中文 switch at the top.
+
 ## Test
 
 ```sh
