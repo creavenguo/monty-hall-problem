@@ -59,7 +59,8 @@ npm test
 ```
 
 Plays the same sessions in headless Google Chrome at phone size, and also checks that the boxes fit on the screen,
-that the game ends after the summary, and that the browser console shows no errors.
+that the game ends after the summary, the 80-character panel on desktop, the phone keyboard and screen reader
+settings, the icons and share image, and that the browser console shows no errors.
 
 ## Project layout
 

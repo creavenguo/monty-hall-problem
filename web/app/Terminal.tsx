@@ -1,7 +1,8 @@
 "use client";
 
-// The conversation between the host and the player, below the welcome box. A web port of Host.java's rounds:
-// the same questions, answers, narration, warnings and result boxes. Keep the two in step.
+// The conversation between the host and the player, below the welcome box. Started as a web port of Host.java's
+// rounds (the same questions, answers, narration, warnings and result boxes); only this web version is maintained
+// now, and it differs in a few places (boxes at most 50 characters wide, the game ends after the summary).
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { isBorderLine } from "@/lib/borderLine";

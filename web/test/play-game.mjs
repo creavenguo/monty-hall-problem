@@ -23,8 +23,17 @@ Checked at the end of every session:
   - every line of the summary box has the same width;
   - no box line is wider than 50 characters, and nothing scrolls sideways on the phone screen;
   - after the summary, the game has ended: it says to refresh the page, and the "You:" line is gone.
+Checked once, on the first page load:
+  - the welcome box is at most 50 characters wide, and the panel never scrolls sideways by itself;
+  - the answer field types answers as entered on phones (no capitals, no autocorrect) and shows "send";
+  - screen readers: new lines are read out (aria-live), box border lines are hidden from them, text lines are not;
+  - the page stops iPhones enlarging the text in landscape (-webkit-text-size-adjust on <html>);
+  - the tab icon, the iPhone home-screen icon and the share image are linked, and each loads as the right type.
+Checked once, at desktop size (1440 x 900):
+  - the panel is 80 characters wide: an 80-character line fits on one line, an 81-character one wraps.
 Checked once, at the end:
-  - the browser console showed no errors or warnings (such as React's hydration warnings).
+  - the browser console showed no errors or warnings (such as React's hydration warnings), even though the test
+    adds the attribute Chrome on iOS puts on text fields (__gcruniqueid) before React starts, as Chrome does.
 
 The script finds questions and results by their exact wording, so it must be updated when that changes.
 */
@@ -84,7 +93,15 @@ async function openBrowser() {
     (await send("Runtime.evaluate", { expression, returnByValue: true })).result.value;
 
   await send("Runtime.enable");
+  await send("Page.enable"); // needed for the script below to run on every page load
   await send("Emulation.setDeviceMetricsOverride", PHONE);
+  // Like Chrome on iOS: add __gcruniqueid to the answer field as soon as it is in the page, before React starts.
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `new MutationObserver((changes, observer) => {
+      const input = document.querySelector(".input-line input");
+      if (input) { input.setAttribute("__gcruniqueid", "1"); observer.disconnect(); }
+    }).observe(document, { childList: true, subtree: true });`,
+  });
   return {
     send,
     evaluate,
@@ -303,6 +320,100 @@ async function checkFit(game, problems) {
   const overflow = await game.browser.evaluate(
     `(() => { const t = document.querySelector(".terminal"); return t.scrollWidth - t.clientWidth; })()`);
   if (overflow > 0) problems.push(`the terminal scrolls sideways by ${overflow}px on a ${PHONE.width}px screen`);
+  const pageOverflow = await game.browser.evaluate(
+    `document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+  if (pageOverflow > 0) problems.push(`the page scrolls sideways by ${pageOverflow}px on a ${PHONE.width}px screen`);
+
+  // Screen readers: every box line that is only border is hidden from them, and no line with text is.
+  const wrong = await game.browser.evaluate(`[...document.querySelectorAll(".terminal .line.fixed")]
+    .filter((l) => /^[+\\-=|\\s]+$/.test(l.textContent) !== (l.getAttribute("aria-hidden") === "true")).length`);
+  if (wrong > 0) problems.push(`${wrong} box line(s) in the conversation are wrongly shown to or hidden from screen readers`);
+}
+
+// ---- Checks of the page itself ----
+
+// Checks the page as first loaded (phone size). Returns the problems found.
+async function checkPage(browser, url) {
+  const problems = [];
+  const page = JSON.parse(await browser.evaluate(`JSON.stringify((() => {
+    const terminal = document.querySelector(".terminal");
+    const input = document.querySelector(".input-line input");
+    const welcome = terminal.textContent.split("\\n").slice(0, terminal.textContent.split("\\n").findIndex((l) => l.startsWith("Host:")));
+    const hidden = [...terminal.querySelectorAll("[aria-hidden=true]")].map((e) => e.textContent.trim());
+    const meta = (name) => document.querySelector(\`meta[name="\${name}"], meta[property="\${name}"]\`)?.content ?? null;
+    const link = (rel) => document.querySelector(\`link[rel="\${rel}"]\`)?.href ?? null;
+    return {
+      welcomeWidth: Math.max(...welcome.filter((l) => /^[+|]/.test(l)).map((l) => l.length)),
+      welcomeLines: welcome.filter((l) => /^[+|]/.test(l)),
+      hidden,
+      terminalOverflowX: getComputedStyle(terminal).overflowX,
+      input: ["autocapitalize", "autocorrect", "enterkeyhint", "spellcheck", "maxlength"]
+        .map((a) => a + "=" + input.getAttribute(a)).join(" "),
+      liveRegion: document.querySelector('[aria-live="polite"] .line') !== null,
+      htmlStyle: document.documentElement.getAttribute("style") ?? "",
+      icon: link("icon"), appleIcon: link("apple-touch-icon"), ogImage: meta("og:image"), twitterCard: meta("twitter:card"),
+    };
+  })())`));
+
+  if (page.welcomeWidth > MAX_BOX_WIDTH) {
+    problems.push(`the welcome box is ${page.welcomeWidth} characters wide, more than ${MAX_BOX_WIDTH}`);
+  }
+  if (page.terminalOverflowX !== "visible") {
+    problems.push(`the panel scrolls sideways by itself (overflow-x: ${page.terminalOverflowX}); only the page should`);
+  }
+  const expectedInput = "autocapitalize=none autocorrect=off enterkeyhint=send spellcheck=false maxlength=50";
+  if (page.input !== expectedInput) problems.push(`the answer field has ${page.input}, expected ${expectedInput}`);
+  if (!page.liveRegion) problems.push("the conversation is not in an aria-live region, so screen readers stay silent");
+  const borders = page.welcomeLines.filter(isBorderText);
+  const hiddenBorders = page.hidden.filter(isBorderText);
+  if (hiddenBorders.length < borders.length) {
+    problems.push(`only ${hiddenBorders.length} of the welcome box's ${borders.length} border lines are hidden from screen readers`);
+  }
+  if (page.hidden.some((text) => !isBorderText(text))) problems.push("a line with text is hidden from screen readers");
+  if (!page.htmlStyle.includes("-webkit-text-size-adjust:100%")) {
+    problems.push("<html> has no -webkit-text-size-adjust:100%, so iPhones enlarge the text in landscape");
+  }
+  if (page.twitterCard !== "summary_large_image") problems.push(`twitter:card is ${page.twitterCard}, expected summary_large_image`);
+
+  // The icons and the share image: linked from the page, and served as the right type. In development, their links
+  // point at the dev server; elsewhere at the site's address, so load them from the address being tested.
+  for (const [name, link, type] of [["tab icon", page.icon, "image/svg+xml"], ["iPhone icon", page.appleIcon, "image/png"],
+    ["share image", page.ogImage, "image/png"]]) {
+    if (!link) {
+      problems.push(`the ${name} is not linked from the page`);
+      continue;
+    }
+    const response = await fetch(new URL(new URL(link).pathname + new URL(link).search, url));
+    const served = response.headers.get("content-type") ?? "";
+    if (!response.ok || !served.startsWith(type)) problems.push(`the ${name} (${link}) is ${response.status} ${served}, expected ${type}`);
+  }
+  return problems;
+}
+
+// Checks the panel at desktop size: 80 characters fit on one line, 81 wrap. Returns the problems found.
+async function checkDesktop(browser, url) {
+  await browser.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await loadPage(browser, url);
+  const lineCount = (n) => browser.evaluate(`(() => { const d = document.createElement("div"); d.className = "line";
+    d.textContent = "x".repeat(${n}); document.querySelector(".terminal").appendChild(d);
+    const count = Math.round(d.getBoundingClientRect().height / parseFloat(getComputedStyle(d).lineHeight)); d.remove(); return count; })()`);
+  const problems = [];
+  if (await lineCount(80) !== 1) problems.push("at desktop size, an 80-character line does not fit on one line");
+  if (await lineCount(81) !== 2) problems.push("at desktop size, an 81-character line does not wrap: the panel is wider than 80");
+  await browser.send("Emulation.setDeviceMetricsOverride", PHONE);
+  return problems;
+}
+
+// True for a box line that is only border, the same rule as web/lib/borderLine.ts.
+function isBorderText(text) {
+  return /^[+\-=|\s]+$/.test(text);
+}
+
+// Prints the result of a group of checks. Returns true if there were problems.
+function report(title, problems) {
+  console.log(`${title}: ${problems.length ? "PROBLEMS" : "OK"}`);
+  for (const problem of problems) console.log("  - " + problem);
+  return problems.length > 0;
 }
 
 // ---- Main ----
@@ -346,6 +457,10 @@ async function main() {
   const browser = await openBrowser();
   let failed = false;
   try {
+    await loadPage(browser, url);
+    failed = report("Page (phone size)", await checkPage(browser, url)) || failed;
+    failed = report("Desktop size", await checkDesktop(browser, url)) || failed;
+
     const game = new Game(browser);
     for (const [doors, rounds] of sessions) {
       await loadPage(browser, url); // a new game, as when the player refreshes the page
