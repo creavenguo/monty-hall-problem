@@ -1,0 +1,37 @@
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono } from "next/font/google";
+import "./globals.css";
+
+// Monospace font, so the boxes and the summary table line up like in a terminal.
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "The Monty Hall Game",
+  description: "Play the Monty Hall game in a terminal-style page: stay or switch?",
+};
+
+// Stops iPhone Safari zooming in when the answer input is tapped (it does so for text under 16px, as on phones).
+// People can still pinch to zoom: iOS ignores this setting for pinching.
+export const viewport: Viewport = {
+  maximumScale: 1,
+};
+
+// Applies the saved theme (Light or Dark) before the page is painted, so there is no flash of the other theme.
+// System saves nothing and sets nothing: the page then follows the system setting. See ThemeSwitcher.tsx.
+const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");`
+  + `if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    // suppressHydrationWarning: the theme script may add data-theme to <html> before React starts, as intended.
+    <html lang="en" className={geistMono.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

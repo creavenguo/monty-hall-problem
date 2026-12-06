@@ -1,0 +1,162 @@
+/* A terminal-style page: monospace, text kept exactly as written (like the Java version's output). */
+
+/* Colours: light-dark(<light>, <dark>) picks one by the current colour scheme. The scheme follows the system
+   unless the player picked Light or Dark (the theme switcher sets data-theme on <html>). */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f6f8fa, #0d1117);
+  --terminal: light-dark(#ffffff, #161b22);
+  --border: light-dark(#d0d7de, #161b22); /* a light panel needs an edge; in dark, the same as the panel */
+  --foreground: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#59636e, #8b949e);
+  --title: light-dark(#0e7490, #39c5cf); /* bold cyan, like TITLE in Host.java */
+  --win: light-dark(#1a7f37, #3fb950); /* green, like WIN */
+  --lose: light-dark(#9a6700, #f2cc60); /* bright yellow, like LOSE (dark amber on light, to stay readable) */
+  --warning: light-dark(#cf222e, #ff7b72); /* bright red, like WARNING */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 1rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* The theme switcher above the panel, then the panel. */
+.page {
+  width: 100%;
+  max-width: 64rem;
+}
+
+/* Three small text buttons above the panel, at the right. The chosen one is bold, decided by data-theme on <html>
+   (no attribute = System), so it is right from the first paint. */
+.theme-switcher {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  padding-right: 0.25rem;
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.theme-switcher button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0.125rem 0.25rem;
+}
+
+.theme-switcher button:hover {
+  color: var(--foreground);
+}
+
+:root:not([data-theme]) .theme-switcher .system,
+:root[data-theme="light"] .theme-switcher .light,
+:root[data-theme="dark"] .theme-switcher .dark {
+  color: var(--foreground);
+  font-weight: bold;
+}
+
+.terminal {
+  width: 100%;
+  padding: 1.5rem 1.5rem 1rem; /* top, left and right, bottom */
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--terminal);
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre; /* keep spaces and line breaks, so the boxes line up */
+  overflow-x: auto; /* if a box is still too wide, scroll sideways instead of breaking it */
+}
+
+/* Phones: the panel runs from edge to edge with little space inside, so the text can be 12.5px and the
+   50-character boxes still fit (a character is about 0.6em wide, so 50 characters need about 30em).
+   On screens narrower than an iPhone 14 (390px), the text gets smaller so the boxes still fit. */
+@media (max-width: 600px) {
+  body {
+    padding: 0.5rem 0;
+  }
+
+  .terminal {
+    padding: 0.75rem 0.375rem;
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+    font-size: min(12.5px, calc((100vw - 1rem) / 30));
+  }
+}
+
+.title {
+  color: var(--title);
+  font-weight: bold;
+}
+
+/* One line of output. An empty line still takes up a line, like in a terminal.
+   Text lines wrap when the screen is too narrow, like in a terminal; box and table lines ("fixed") never wrap,
+   so they keep their shape. */
+.line {
+  min-height: 1.4em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.line.fixed {
+  white-space: pre;
+}
+
+/* The styles of whole lines, the same as the constants in Host.java. "Dim" is shown as reduced opacity. */
+.narration {
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.warning {
+  color: var(--warning);
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.win {
+  color: var(--win);
+}
+
+.lose {
+  color: var(--lose);
+}
+
+/* The "You:" line the player types on: the input looks like the rest of the terminal text. */
+.input-line {
+  display: flex;
+}
+
+.input-line input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  caret-color: var(--foreground);
+}
