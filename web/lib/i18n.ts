@@ -1,6 +1,6 @@
 // The languages the site is available in (each at its own path, e.g. /en), and how a visitor's language is chosen.
 
-export const LOCALES = ["en"] as const;
+export const LOCALES = ["en", "zh"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
