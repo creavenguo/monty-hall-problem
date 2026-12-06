@@ -13,6 +13,14 @@
   --lose: light-dark(#b89a00, #f2cc60); /* bright yellow, like LOSE (a darker yellow on light, to stay readable) */
   --narration: light-dark(#a1a3a5, #93999f); /* dim, like NARRATION: 42% / 60% of the text colour on the panel */
   --warning: light-dark(#cf222e, #ff7b72); /* bright red, like WARNING */
+  /* The two strategies on the statistics page. SWITCH is the game's WIN green, to say that switching is the
+     better choice; STAY is violet, a clearly different hue (orange or red would look like the green to red-green
+     colour-blind readers). Checked for colour-blind readers on the panel colour of each theme, and each line is
+     also labelled with its name. */
+  --stay: light-dark(#6a4ce2, #9887ef);
+  --switch: var(--win);
+  --grid: light-dark(#d0d7de, #30363d); /* chart gridlines and axes: unlike --border, visible on the dark panel */
+  --controls: light-dark(#eaeef2, #21262d); /* the statistics page's round slider panel: set apart from the charts */
 }
 
 :root[data-theme="light"] {
@@ -237,4 +245,108 @@ body {
   color: inherit;
   font: inherit;
   caret-color: var(--foreground);
+}
+
+/* The statistics page (/statistics): the round slider and the charts, each on its own panel, one above the other. */
+.statistics {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0; /* lets the panels shrink to a phone's width: the charts then fit themselves to them */
+  max-width: 60rem;
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
+/* A panel of the statistics page, like the game's terminal. */
+.statistics-panel {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--terminal);
+}
+
+/* The round slider's panel, above the charts: "Rounds 0–1,000", the slider, then the quick buttons. */
+.round-slider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--controls); /* gray, so it reads as the control for all the charts below */
+  /* Stays at the top of the window while the charts scroll under it, like a table header. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.round-slider label {
+  min-width: 13ch; /* room for "Rounds 0–1,000", so the slider does not move while the number changes */
+}
+
+.round-slider input {
+  flex: 1;
+  accent-color: var(--foreground);
+}
+
+.round-slider-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.round-slider-buttons button {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--grid);
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.round-slider-buttons button[aria-pressed="true"] {
+  border-color: var(--foreground);
+  color: var(--foreground);
+  font-weight: bold;
+}
+
+.statistics h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* The box shown when hovering over a round of a chart: like a small panel, text kept exactly as written so the
+   padded names and numbers line up. */
+.chart-tooltip {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  background: var(--terminal);
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.chart-tooltip-round {
+  color: var(--muted);
+}
+
+/* A short line in the strategy's colour before its name. */
+.chart-tooltip-sample {
+  display: inline-block;
+  width: 0.9em;
+  height: 2px;
+  margin-right: 0.5em;
+  vertical-align: middle;
+}
+
+.statistics-panel > section:first-child > h2 {
+  margin-top: 0; /* the panel's padding is enough above the first chart */
+}
+
+/* A line under each chart but the last, to tell the charts apart on the shared panel. */
+.statistics-panel > section:not(:last-child) {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--grid);
 }

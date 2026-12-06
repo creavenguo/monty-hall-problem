@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { DEFAULT_LOCALE, hasLocale, LOCALES } from "@/lib/i18n";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { getDictionary } from "./dictionaries";
 import "../globals.css";
 
@@ -59,11 +60,6 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export const viewport: Viewport = {
   maximumScale: 1,
 };
-
-// Applies the saved theme (Light or Dark) before the page is painted, so there is no flash of the other theme.
-// System saves nothing and sets nothing: the page then follows the system setting. See ThemeSwitcher.tsx.
-const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");`
-  + `if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
